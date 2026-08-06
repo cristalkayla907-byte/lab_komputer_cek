@@ -1,0 +1,158 @@
+// =====================================================================
+// data/komputer.js
+// Modul ini bertugas sebagai "model" / tempat penyimpanan data komputer.
+// Semua operasi CRUD (Create, Read, Update, Delete) terhadap data
+// komputer dilakukan lewat fungsi-fungsi di file ini, supaya file
+// routes/komputerRoutes.js tidak perlu tahu detail penyimpanan datanya.
+//
+// PENYIMPANAN: data disimpan di file "data/komputer.json" (bukan cuma
+// di memory lagi). Jadi setiap kali ada Tambah/Edit/Hapus, perubahan
+// langsung ditulis ke file itu -> data TIDAK hilang walau server
+// dimatikan (Ctrl+C) lalu dijalankan lagi (node app.js).
+//
+// Kalau nanti mau upgrade ke database sungguhan (MySQL/MongoDB dsb),
+// cukup ganti isi file ini saja -> routes/ dan public/ tidak perlu diubah.
+// =====================================================================
+
+const fs = require('fs');
+const path = require('path');
+
+const FILE_DATA = path.join(__dirname, 'komputer.json');
+
+// Daftar status yang valid untuk kondisi komputer
+const DAFTAR_STATUS = ['Lancar', 'Lambat', 'Sangat Lambat', 'Rusak'];
+
+// Menyamakan penulisan status agar tidak case-sensitive.
+// Contoh: "lancar", "LANCAR", "Lancar" -> semua jadi "Lancar"
+function normalisasiStatus(status) {
+  if (!status || typeof status !== 'string') return status;
+  const nilai = status.trim().toLowerCase();
+  return DAFTAR_STATUS.find(s => s.toLowerCase() === nilai) || status;
+}
+
+// Data awal (contoh) — dipakai HANYA jika file komputer.json belum ada
+// (misalnya saat pertama kali proyek ini dijalankan).
+const dataAwal = [
+  { id: 1, nama: 'PC-01', ruang: 'LAB Jarkom', ram: '8 GB',  cpu: 'Intel Core i5-6200 2.30GHz', status: 'Lancar' },
+  { id: 2, nama: 'PC-02', ruang: 'LAB Jarkom', ram: '8 GB',  cpu: 'Intel i5-10400', status: 'Lancar' },
+  { id: 3, nama: 'PC-03', ruang: 'LAB Jarkom', ram: '4 GB',  cpu: 'Intel i3-9100',  status: 'Rusak' },
+  { id: 4, nama: 'PC-04', ruang: 'LAB Jarkom', ram: '16 GB', cpu: 'AMD Ryzen 5 5600', status: 'Lancar' },
+  { id: 5, nama: 'PC-05', ruang: 'LAB Jarkom', ram: '8 GB',  cpu: 'Intel i5-10400', status: 'Lambat' },
+  { id: 6, nama: 'PC-06', ruang: 'LAB Jarkom', ram: '4 GB',  cpu: 'Intel i3-9100',  status: 'Sangat Lambat' },
+  { id: 7, nama: 'PC-07', ruang: 'LAB Jarkom', ram: '8 GB',  cpu: 'Intel i5-10400', status: 'Lancar' },
+  { id: 8, nama: 'PC-08', ruang: 'LAB Jarkom', ram: '16 GB', cpu: 'AMD Ryzen 5 5600', status: 'Lancar' },
+];
+
+// ---------------------------------------------------------------------
+// Muat data dari file komputer.json saat server pertama kali dijalankan.
+// Kalau filenya belum ada (server baru pertama kali dijalankan),
+// pakai dataAwal lalu langsung buat file-nya.
+// ---------------------------------------------------------------------
+function muatDataDariFile() {
+  try {
+    if (fs.existsSync(FILE_DATA)) {
+      const isiFile = fs.readFileSync(FILE_DATA, 'utf-8');
+      return JSON.parse(isiFile);
+    }
+  } catch (err) {
+    console.error('⚠️  Gagal membaca data/komputer.json, memakai data awal. Detail:', err.message);
+  }
+  return dataAwal;
+}
+
+// ---------------------------------------------------------------------
+// Simpan kondisi data saat ini ke file komputer.json.
+// Dipanggil otomatis setiap habis ada Tambah / Edit / Hapus.
+// ---------------------------------------------------------------------
+function simpanDataKeFile() {
+  try {
+    fs.writeFileSync(FILE_DATA, JSON.stringify(daftarKomputer, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('⚠️  Gagal menyimpan data ke data/komputer.json. Detail:', err.message);
+  }
+}
+
+let daftarKomputer = muatDataDariFile();
+
+// Kalau file komputer.json belum ada sama sekali, buat sekarang
+// supaya sejak awal datanya sudah tersimpan permanen di file.
+if (!fs.existsSync(FILE_DATA)) {
+  simpanDataKeFile();
+}
+
+// Penghitung id berikutnya, dimulai dari id tertinggi + 1
+let idBerikutnya = daftarKomputer.length
+  ? Math.max(...daftarKomputer.map(k => k.id)) + 1
+  : 1;
+
+// ---------------------------------------------------------------------
+// READ — ambil semua data
+// ---------------------------------------------------------------------
+function getSemua() {
+  return daftarKomputer;
+}
+
+// ---------------------------------------------------------------------
+// READ — ambil satu data berdasarkan id
+// ---------------------------------------------------------------------
+function getById(id) {
+  return daftarKomputer.find(k => k.id === id);
+}
+
+// ---------------------------------------------------------------------
+// CREATE — tambah komputer baru, lalu simpan ke file
+// ---------------------------------------------------------------------
+function tambah({ nama, ruang, ram, cpu, status }) {
+  const komputerBaru = {
+    id: idBerikutnya++,
+    nama,
+    ruang,
+    ram,
+    cpu,
+    status: normalisasiStatus(status),
+  };
+  daftarKomputer.push(komputerBaru);
+  simpanDataKeFile();
+  return komputerBaru;
+}
+
+// ---------------------------------------------------------------------
+// UPDATE — ubah data komputer (nama/ruang/ram/cpu/status), lalu simpan
+// ke file. Field yang tidak dikirim (undefined) tidak akan diubah.
+// ---------------------------------------------------------------------
+function ubah(id, data) {
+  const komputer = getById(id);
+  if (!komputer) return null;
+
+  if (data.nama !== undefined && data.nama !== '') komputer.nama = data.nama;
+  if (data.ruang !== undefined && data.ruang !== '') komputer.ruang = data.ruang;
+  if (data.ram !== undefined && data.ram !== '') komputer.ram = data.ram;
+  if (data.cpu !== undefined && data.cpu !== '') komputer.cpu = data.cpu;
+  if (data.status !== undefined && data.status !== '') {
+    komputer.status = normalisasiStatus(data.status);
+  }
+
+  simpanDataKeFile();
+  return komputer;
+}
+
+// ---------------------------------------------------------------------
+// DELETE — hapus komputer berdasarkan id, lalu simpan ke file
+// ---------------------------------------------------------------------
+function hapus(id) {
+  const index = daftarKomputer.findIndex(k => k.id === id);
+  if (index === -1) return false;
+  daftarKomputer.splice(index, 1);
+  simpanDataKeFile();
+  return true;
+}
+
+module.exports = {
+  DAFTAR_STATUS,
+  normalisasiStatus,
+  getSemua,
+  getById,
+  tambah,
+  ubah,
+  hapus,
+};

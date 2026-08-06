@@ -1,0 +1,12 @@
+# Folder ini besar dan otomatis dibuat ulang lewat "npm install",
+# jadi tidak perlu diupload ke GitHub
+node_modules/
+
+# File data hasil Tambah/Edit/Hapus di komputer lokal kamu.
+# Sengaja tidak diupload supaya data di server online (Render)
+# tidak tertimpa/bentrok dengan data percobaan di laptop kamu.
+data/komputer.json
+
+# File sistem yang kadang otomatis dibuat di Windows/Mac
+.DS_Store
+Thumbs.db

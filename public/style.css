@@ -1,0 +1,246 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #1f2937;
+  padding: 32px 16px;
+  min-height: 100vh;
+
+  /* ===== BACKGROUND GAMBAR SENDIRI ===== */
+  /* Warna ini tampil sebagai cadangan selama gambar belum ditaruh
+     atau sedang dimuat. Ganti kode warnanya sesuka hati. */
+  background-color: #f2f4f7;
+  /* Taruh file gambar kamu di: public/images/background.jpg
+     Nama file boleh diganti, asal path di bawah ini disesuaikan juga. 
+  background-image: url('/images/ytta.jpg');
+  background-size: cover;       gambar memenuhi seluruh layar 
+  background-position: center;  gambar dipusatkan
+  background-repeat: no-repeat;
+  background-attachment: fixed; gambar diam saat halaman di-scroll */
+}
+
+.container { max-width: 960px; margin: 0 auto; }
+
+header {
+  margin-bottom: 24px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+header h1 { font-size: 26px; color: #111827; }
+header p { color: #6b7280; margin-top: 6px; font-size: 14px; }
+
+/* ---------- RINGKASAN ---------- */
+.ringkasan {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.kartu-ringkasan {
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  text-align: center;
+  min-width: 96px;
+}
+.kartu-ringkasan .angka { font-size: 22px; font-weight: 700; }
+.kartu-ringkasan .label { font-size: 12px; color: #6b7280; margin-top: 4px; }
+.total .angka { color: #2563eb; }
+.warna-lancar .angka { color: #65a30d; }
+.warna-lambat .angka { color: #d97706; }
+.warna-sangat-lambat .angka { color: #ea580c; }
+.warna-rusak .angka { color: #dc2626; }
+
+/* ---------- FORM TAMBAH DATA ---------- */
+.form-tambah {
+  margin-bottom: 24px;
+  padding: 0;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  overflow: hidden;
+}
+
+/* Tombol judul + panah, klik untuk buka/tutup form */
+.toggle-form {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  font-family: inherit;
+  text-align: left;
+}
+.toggle-form:hover { background: #f9fafb; }
+.ikon-panah {
+  font-size: 14px;
+  color: #6b7280;
+  transition: transform 0.2s ease;
+}
+.toggle-form.aktif .ikon-panah { transform: rotate(180deg); }
+
+/* Isi form disembunyikan secara default, dibuka dengan animasi */
+.form-body {
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 20px;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+}
+.form-body.tampil {
+  max-height: 500px;
+  padding: 0 20px 20px 20px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.form-grid label,
+.modal form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #374151;
+  margin-bottom: 12px;
+}
+.form-grid input,
+.form-grid select,
+.modal input,
+.modal select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: #111827;
+}
+.tombol-simpan {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.tombol-simpan:hover { background: #1d4ed8; }
+
+/* ---------- TABEL ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+thead { background: #111827; }
+th {
+  text-align: left;
+  padding: 14px 16px;
+  color: #fff;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e5e7eb;
+  font-size: 14px;
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background-color 0.15s ease; }
+tbody tr:hover { background: #eef6ff; }
+
+.status {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.status.status-lancar        { background: #ecfdf5; color: #15803d; }
+.status.status-lambat        { background: #fef3c7; color: #b45309; }
+.status.status-sangat-lambat { background: #ffedd5; color: #c2410c; }
+.status.status-rusak         { background: #fee2e2; color: #b91c1c; }
+
+/* ---------- TOMBOL AKSI DI TABEL ---------- */
+.aksi-tabel { display: flex; gap: 8px; }
+.btn-aksi {
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.btn-edit { background: #fef3c7; color: #92400e; }
+.btn-edit:hover { background: #fde68a; }
+.btn-hapus { background: #fee2e2; color: #b91c1c; }
+.btn-hapus:hover { background: #fecaca; }
+
+/* ---------- MODAL EDIT ---------- */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.5);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 50;
+}
+.overlay.tampil { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 14px;
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+.modal h2 { font-size: 18px; margin-bottom: 18px; color: #111827; }
+.modal-aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+.tombol-batal {
+  padding: 12px 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.tombol-batal:hover { background: #f3f4f6; }
+
+footer {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 12px;
+  color: #4b5563;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 10px;
+  padding: 10px;
+}

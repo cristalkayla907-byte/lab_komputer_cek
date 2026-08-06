@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cek Kondisi Komputer Lab</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🖥️ Cek Kondisi Komputer Lab</h1>
+      <p>Data diperbarui otomatis secara real-time setiap 5 detik</p>
+    </header>
+
+    <!-- RINGKASAN JUMLAH PER STATUS -->
+    <div class="ringkasan" id="ringkasan">
+      <div class="kartu-ringkasan total">
+        <div class="angka" id="jumlahTotal">0</div>
+        <div class="label">Total Komputer</div>
+      </div>
+      <div class="kartu-ringkasan warna-lancar">
+        <div class="angka" id="jumlah-lancar">0</div>
+        <div class="label">Lancar</div>
+      </div>
+      <div class="kartu-ringkasan warna-lambat">
+        <div class="angka" id="jumlah-lambat">0</div>
+        <div class="label">Lambat</div>
+      </div>
+      <div class="kartu-ringkasan warna-sangat-lambat">
+        <div class="angka" id="jumlah-sangat-lambat">0</div>
+        <div class="label">Sangat Lambat</div>
+      </div>
+      <div class="kartu-ringkasan warna-rusak">
+        <div class="angka" id="jumlah-rusak">0</div>
+        <div class="label">Rusak</div>
+      </div>
+    </div>
+
+    <!-- FORM TAMBAH DATA (CREATE) — bisa disembunyikan/ditampilkan -->
+    <section class="form-tambah">
+      <button type="button" class="toggle-form" id="tombolToggleForm" aria-expanded="false">
+        <span>➕ Tambah Komputer Baru</span>
+        <span class="ikon-panah" id="ikonPanah">▾</span>
+      </button>
+      <div class="form-body" id="formBody">
+        <form id="formTambah">
+          <div class="form-grid">
+            <label>
+              Nama / Nomor Komputer
+              <input type="text" name="nama" placeholder="Contoh: PC-09" required>
+            </label>
+            <label>
+              Ruang / Lokasi
+              <input type="text" name="ruang" placeholder="Contoh: LAB Jarkom" required>
+            </label>
+            <label>
+              RAM
+              <input type="text" name="ram" placeholder="Contoh: 8 GB" required>
+            </label>
+            <label>
+              CPU
+              <input type="text" name="cpu" placeholder="Contoh: Intel i5-10400" required>
+            </label>
+            <label>
+              Status
+              <select name="status" id="statusTambah" required></select>
+            </label>
+          </div>
+          <button type="submit" class="tombol-simpan">Simpan Komputer</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TABEL DATA KOMPUTER -->
+    <table>
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Ruang</th>
+          <th>RAM</th>
+          <th>CPU</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="isiTabel">
+        <!-- Diisi otomatis oleh JavaScript (script.js) -->
+      </tbody>
+    </table>
+
+    <footer>Terakhir diperbarui: <span id="waktuUpdate">-</span></footer>
+  </div>
+
+  <!-- MODAL EDIT DATA (UPDATE) -->
+  <div class="overlay" id="overlayEdit">
+    <div class="modal">
+      <h2>✏️ Edit Data Komputer</h2>
+      <form id="formEdit">
+        <input type="hidden" name="id">
+        <label>
+          Nama / Nomor Komputer
+          <input type="text" name="nama" required>
+        </label>
+        <label>
+          Ruang / Lokasi
+          <input type="text" name="ruang" required>
+        </label>
+        <label>
+          RAM
+          <input type="text" name="ram" required>
+        </label>
+        <label>
+          CPU
+          <input type="text" name="cpu" required>
+        </label>
+        <label>
+          Status
+          <select name="status" id="statusEdit" required></select>
+        </label>
+        <div class="modal-aksi">
+          <button type="button" class="tombol-batal" id="tombolBatalEdit">Batal</button>
+          <button type="submit" class="tombol-simpan">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>
