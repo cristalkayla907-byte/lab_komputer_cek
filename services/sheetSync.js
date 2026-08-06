@@ -1,0 +1,205 @@
+// =====================================================================
+// services/sheetSync.js
+// Modul ini bertugas mengambil data dari Google Spreadsheet (lewat link
+// ekspor CSV publik), lalu mencocokkan & menambahkan otomatis data baru
+// yang belum ada ke daftar komputer.
+//
+// SYARAT PENTING: Spreadsheet harus dibagikan dengan akses
+// "Siapa saja yang memiliki link -> Pelihat/Viewer", supaya link
+// ekspor CSV-nya bisa diakses server tanpa login Google.
+//
+// Cara kerja singkat:
+//   1. Ambil isi spreadsheet dalam format CSV lewat https.get()
+//   2. Parse teks CSV jadi baris x kolom (parser buatan sendiri,
+//      supaya tidak perlu install package tambahan)
+//   3. Ambil kolom yang relevan (Nama Lab, Nomor PC, CPU, RAM, Kondisi)
+//   4. Ubah tulisan status di spreadsheet ("lancar", "sangat Lemot",
+//      dst) menjadi status baku yang dipakai web ini
+//   5. Untuk tiap baris, kalau "Nomor PC"-nya belum ada di data ->
+//      tambahkan otomatis. Kalau sudah ada -> dilewati (tidak dobel).
+// =====================================================================
+
+const https = require('https');
+const komputerModel = require('../data/komputer');
+
+// ---------------------------------------------------------------------
+// KONFIGURASI SPREADSHEET
+// Ganti SHEET_ID / GID di sini kalau link spreadsheet-nya berubah.
+// SHEET_ID diambil dari URL: .../spreadsheets/d/<SHEET_ID>/edit...
+// GID diambil dari bagian akhir URL: ...#gid=<GID>
+// ---------------------------------------------------------------------
+const SHEET_ID = '1LipGaxVzEfPMY5jbrK5Os5c81-7MRBNWud1CwluPr7Q';
+const GID = '1940597830';
+
+const URL_CSV = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+
+// Baris pertama data ada di baris ke-4 spreadsheet (baris 1-3 adalah
+// judul kolom / catatan). Di array (index dari 0), itu artinya index 3.
+const BARIS_AWAL_DATA = 3;
+
+// Nomor kolom (index dari 0, A=0, B=1, C=2, dst) sesuai urutan kolom
+// di spreadsheet "Form Pengecekan PC LAB DTEI"
+const KOLOM = {
+  NAMA_LAB: 1,   // B
+  NOMOR_PC: 2,   // C
+  CPU: 3,        // D
+  RAM: 5,        // F (Memory / RAM)
+  KONDISI: 9,    // J
+};
+
+// ---------------------------------------------------------------------
+// Ambil isi URL sebagai teks, dengan menangani redirect (Google kadang
+// mengarahkan ulang permintaan sebelum mengirim file CSV-nya).
+// ---------------------------------------------------------------------
+function ambilTeksDariUrl(url, sisaRedirect = 5) {
+  return new Promise((resolve, reject) => {
+    https.get(url, (res) => {
+      // Ikuti redirect (301/302/303/307/308)
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && sisaRedirect > 0) {
+        res.resume(); // buang body supaya koneksi tidak nyangkut
+        return ambilTeksDariUrl(res.headers.location, sisaRedirect - 1).then(resolve, reject);
+      }
+
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`Gagal mengambil spreadsheet, status HTTP ${res.statusCode}. Pastikan sharing spreadsheet sudah "Siapa saja yang memiliki link".`));
+      }
+
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => resolve(data));
+      res.on('error', reject);
+    }).on('error', reject);
+  });
+}
+
+// ---------------------------------------------------------------------
+// Parser CSV sederhana (mendukung sel berisi koma & baris baru di
+// dalam tanda kutip ganda, sesuai standar RFC 4180).
+// Mengembalikan array baris, tiap baris berupa array kolom (string).
+// ---------------------------------------------------------------------
+function parseCSV(teks) {
+  const baris = [];
+  let barisSekarang = [];
+  let sel = '';
+  let didalamKutip = false;
+
+  for (let i = 0; i < teks.length; i++) {
+    const c = teks[i];
+    const cBerikutnya = teks[i + 1];
+
+    if (didalamKutip) {
+      if (c === '"' && cBerikutnya === '"') { sel += '"'; i++; }
+      else if (c === '"') { didalamKutip = false; }
+      else { sel += c; }
+    } else {
+      if (c === '"') { didalamKutip = true; }
+      else if (c === ',') { barisSekarang.push(sel); sel = ''; }
+      else if (c === '\r') { /* abaikan, ditangani lewat \n */ }
+      else if (c === '\n') { barisSekarang.push(sel); sel = ''; baris.push(barisSekarang); barisSekarang = []; }
+      else { sel += c; }
+    }
+  }
+  // Tambahkan sel & baris terakhir kalau file tidak diakhiri baris baru
+  if (sel !== '' || barisSekarang.length > 0) {
+    barisSekarang.push(sel);
+    baris.push(barisSekarang);
+  }
+  return baris;
+}
+
+// ---------------------------------------------------------------------
+// Ubah tulisan "Kondisi" di spreadsheet (bebas & tidak baku) menjadi
+// salah satu status resmi di komputerModel.DAFTAR_STATUS.
+// Dicocokkan dengan potongan kata (substring), jadi tetap terbaca
+// walau ada perbedaan huruf besar/kecil atau tambahan spasi.
+// Mengembalikan null kalau tidak berhasil dikenali sama sekali.
+// ---------------------------------------------------------------------
+function normalisasiKondisiSheet(teks) {
+  if (!teks) return null;
+  const t = teks.toLowerCase().trim();
+
+  if (t.includes('rusak')) return 'Rusak';
+  if (t.includes('sangat') && (t.includes('lemot') || t.includes('lambat'))) return 'Sangat Lambat';
+  if (t.includes('sangat') && t.includes('lancar')) return 'Sangat Lancar';
+  if (t.includes('agak')) return 'Agak Lambat';
+  if (t.includes('lemot') || t.includes('lambat')) return 'Lambat';
+  if (t.includes('lancar')) return 'Lancar';
+
+  return null;
+}
+
+// ---------------------------------------------------------------------
+// Ambil & parse spreadsheet, lalu ubah tiap baris jadi objek komputer
+// { nama, ruang, ram, cpu, status }. Baris yang datanya tidak lengkap
+// (nomor PC atau kondisi kosong) dilewati.
+// ---------------------------------------------------------------------
+async function ambilDataDariSheet() {
+  const teksCSV = await ambilTeksDariUrl(URL_CSV);
+  const semuaBaris = parseCSV(teksCSV);
+
+  const hasil = [];
+  for (let i = BARIS_AWAL_DATA; i < semuaBaris.length; i++) {
+    const kolom = semuaBaris[i];
+    if (!kolom) continue;
+
+    const namaPC = (kolom[KOLOM.NOMOR_PC] || '').trim();
+    const namaLab = (kolom[KOLOM.NAMA_LAB] || '').trim();
+    const cpu = (kolom[KOLOM.CPU] || '').trim();
+    const ram = (kolom[KOLOM.RAM] || '').trim();
+    const kondisiMentah = (kolom[KOLOM.KONDISI] || '').trim();
+
+    if (!namaPC || !kondisiMentah) continue; // baris kosong / tidak lengkap, lewati
+
+    const status = normalisasiKondisiSheet(kondisiMentah);
+    if (!status) continue; // tulisan status tidak dikenali, lewati supaya aman
+
+    hasil.push({
+      nama: namaPC,
+      ruang: namaLab || '-',
+      ram: ram || '-',
+      cpu: cpu || '-',
+      status,
+    });
+  }
+  return hasil;
+}
+
+// ---------------------------------------------------------------------
+// FUNGSI UTAMA — sinkronkan data dari spreadsheet ke daftar komputer.
+// Data yang "Nomor PC"-nya sudah ada (dibandingkan tanpa peduli huruf
+// besar/kecil) TIDAK ditambahkan lagi, supaya tidak dobel.
+// Mengembalikan ringkasan hasil sinkronisasi.
+// ---------------------------------------------------------------------
+async function sinkronkanDariSheet() {
+  const dataSheet = await ambilDataDariSheet();
+  const dataSekarang = komputerModel.getSemua();
+  const namaYangSudahAda = new Set(dataSekarang.map(k => k.nama.trim().toLowerCase()));
+
+  let ditambahkan = 0;
+  let dilewatiKarenaDobel = 0;
+  const namaBaru = [];
+
+  for (const item of dataSheet) {
+    const kunci = item.nama.toLowerCase();
+    if (namaYangSudahAda.has(kunci)) {
+      dilewatiKarenaDobel++;
+      continue;
+    }
+    komputerModel.tambah(item);
+    namaYangSudahAda.add(kunci); // supaya baris dobel DALAM sheet itu sendiri juga tidak ganda
+    namaBaru.push(item.nama);
+    ditambahkan++;
+  }
+
+  return {
+    dibacaDariSheet: dataSheet.length,
+    ditambahkan,
+    dilewatiKarenaDobel,
+    namaBaru,
+    waktu: new Date().toISOString(),
+  };
+}
+
+module.exports = { sinkronkanDariSheet };

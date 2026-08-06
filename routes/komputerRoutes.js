@@ -13,6 +13,27 @@
 const express = require('express');
 const router = express.Router();
 const komputerModel = require('../data/komputer');
+const { sinkronkanDariSheet } = require('../services/sheetSync');
+
+// ---------------------------------------------------------------------
+// POST /api/komputer/sinkron-sheet -> ambil data baru dari Google
+// Spreadsheet dan tambahkan otomatis ke daftar komputer (skip yang
+// sudah ada, berdasarkan Nomor PC).
+// ---------------------------------------------------------------------
+router.post('/sinkron-sheet', async (req, res) => {
+  try {
+    const ringkasan = await sinkronkanDariSheet();
+    res.json({
+      pesan: ringkasan.ditambahkan > 0
+        ? `Berhasil menambahkan ${ringkasan.ditambahkan} data baru dari spreadsheet.`
+        : 'Sinkron selesai, tidak ada data baru (semua sudah tercatat).',
+      ...ringkasan,
+    });
+  } catch (err) {
+    console.error('⚠️  Gagal sinkron dari spreadsheet:', err.message);
+    res.status(500).json({ pesan: 'Gagal mengambil data dari spreadsheet: ' + err.message });
+  }
+});
 
 // ---------------------------------------------------------------------
 // GET /api/komputer -> ambil semua data komputer

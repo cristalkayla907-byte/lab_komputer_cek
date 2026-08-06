@@ -21,15 +21,10 @@
 const express = require('express');
 const path = require('path');
 const komputerRoutes = require('./routes/komputerRoutes');
+const { sinkronkanDariSheet } = require('./services/sheetSync');
 
 const app = express();
-
-// PORT dibuat fleksibel:
-// - Saat dijalankan di komputer sendiri (lokal) -> tetap pakai 3000
-// - Saat di-hosting online (Render/Railway/Replit dsb) -> otomatis
-//   memakai PORT yang ditentukan oleh layanan hosting tersebut lewat
-//   "process.env.PORT". Ini WAJIB untuk deploy online, jangan dihapus.
-const PORT = process.env.PORT || 3000;
+const PORT = 3000;
 
 // Supaya Express bisa membaca body request berformat JSON (dari form)
 app.use(express.json());
@@ -42,7 +37,27 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Contoh hasil akhirnya: GET/POST /api/komputer, PUT/DELETE /api/komputer/:id
 app.use('/api/komputer', komputerRoutes);
 
+// ---------------------------------------------------------------------
+// SINKRON OTOMATIS DARI GOOGLE SPREADSHEET
+// Selain lewat tombol manual di halaman web, server juga otomatis
+// mengecek spreadsheet secara berkala supaya data baru yang ditambah
+// orang lain lewat spreadsheet ikut masuk tanpa perlu diklik.
+// ---------------------------------------------------------------------
+const INTERVAL_SINKRON_SHEET = 2 * 60 * 1000; // setiap 2 menit
+
+async function jalankanSinkronOtomatis() {
+  try {
+    const ringkasan = await sinkronkanDariSheet();
+    if (ringkasan.ditambahkan > 0) {
+      console.log(`🔄 Sinkron spreadsheet: ${ringkasan.ditambahkan} data baru ditambahkan (${ringkasan.namaBaru.join(', ')})`);
+    }
+  } catch (err) {
+    console.error('⚠️  Sinkron otomatis dari spreadsheet gagal:', err.message);
+  }
+}
+
 app.listen(PORT, () => {
-  console.log('✅ Server berjalan di port ' + PORT);
-  console.log('   (Kalau ini di komputer sendiri, buka: http://localhost:' + PORT + ')');
+  console.log('✅ Server berjalan di http://localhost:' + PORT);
+  jalankanSinkronOtomatis(); // jalankan sekali saat server baru menyala
+  setInterval(jalankanSinkronOtomatis, INTERVAL_SINKRON_SHEET);
 });

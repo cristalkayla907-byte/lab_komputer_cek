@@ -216,6 +216,39 @@ async function hapusData(id) {
 }
 
 // ---------------------------------------------------------------------
+// SINKRON MANUAL DARI GOOGLE SPREADSHEET
+// ---------------------------------------------------------------------
+async function sinkronDariSheet() {
+  const tombol = document.getElementById('tombolSinkron');
+  const info = document.getElementById('infoSinkron');
+
+  tombol.disabled = true;
+  tombol.textContent = '🔄 Sedang sinkron...';
+  info.textContent = '';
+
+  try {
+    const res = await fetch('/api/komputer/sinkron-sheet', { method: 'POST' });
+    const hasil = await res.json();
+
+    if (!res.ok) {
+      info.textContent = hasil.pesan || 'Gagal sinkron dari spreadsheet';
+      info.style.color = '#b91c1c';
+      return;
+    }
+
+    info.textContent = hasil.pesan;
+    info.style.color = hasil.ditambahkan > 0 ? '#15803d' : '#6b7280';
+    await ambilData();
+  } catch (err) {
+    info.textContent = 'Gagal menghubungi server untuk sinkron';
+    info.style.color = '#b91c1c';
+  } finally {
+    tombol.disabled = false;
+    tombol.textContent = '🔄 Sinkron dari Spreadsheet';
+  }
+}
+
+// ---------------------------------------------------------------------
 // TOGGLE FORM TAMBAH — buka/tutup dengan klik tombol panah
 // ---------------------------------------------------------------------
 function toggleFormTambah() {
@@ -238,6 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tombolToggleForm').addEventListener('click', toggleFormTambah);
   document.getElementById('tombolSebelumnya').addEventListener('click', halamanSebelumnya);
   document.getElementById('tombolSelanjutnya').addEventListener('click', halamanSelanjutnya);
+  document.getElementById('tombolSinkron').addEventListener('click', sinkronDariSheet);
 
   // Klik di luar kotak modal (di area overlay gelap) akan menutup modal
   document.getElementById('overlayEdit').addEventListener('click', (event) => {

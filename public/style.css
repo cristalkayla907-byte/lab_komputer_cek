@@ -58,6 +58,29 @@ header p { color: #6b7280; margin-top: 6px; font-size: 14px; }
 .warna-sangat-lambat .angka { color: #ea580c; }
 .warna-rusak .angka         { color: #dc2626; }
 
+/* ---------- SINKRON DARI SPREADSHEET ---------- */
+.baris-aksi-atas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tombol-sinkron {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #16a34a;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.tombol-sinkron:hover:not(:disabled) { background: #15803d; }
+.tombol-sinkron:disabled { opacity: 0.7; cursor: wait; }
+.info-sinkron { font-size: 13px; font-weight: 500; }
+
 /* ---------- FORM TAMBAH DATA ---------- */
 .form-tambah {
   margin-bottom: 24px;
@@ -291,6 +314,11 @@ footer {
   }
   .kartu-ringkasan { min-width: 0; padding: 12px 10px; }
   .kartu-ringkasan .angka { font-size: 20px; }
+
+  /* Tombol sinkron: full width di mobile */
+  .baris-aksi-atas { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tombol-sinkron { width: 100%; padding: 14px; }
+  .info-sinkron { text-align: center; }
 
   /* Form tambah: satu kolom, input lebih mudah disentuh */
   .toggle-form { padding: 16px; font-size: 15px; }
