@@ -20,7 +20,7 @@ const path = require('path');
 const FILE_DATA = path.join(__dirname, 'komputer.json');
 
 // Daftar status yang valid untuk kondisi komputer
-const DAFTAR_STATUS = ['Lancar', 'Lambat', 'Sangat Lambat', 'Rusak'];
+const DAFTAR_STATUS = ['Sangat Lancar', 'Lancar', 'Agak Lambat', 'Lambat', 'Sangat Lambat', 'Rusak'];
 
 // Menyamakan penulisan status agar tidak case-sensitive.
 // Contoh: "lancar", "LANCAR", "Lancar" -> semua jadi "Lancar"

@@ -51,10 +51,12 @@ header p { color: #6b7280; margin-top: 6px; font-size: 14px; }
 .kartu-ringkasan .angka { font-size: 22px; font-weight: 700; }
 .kartu-ringkasan .label { font-size: 12px; color: #6b7280; margin-top: 4px; }
 .total .angka { color: #2563eb; }
-.warna-lancar .angka { color: #65a30d; }
-.warna-lambat .angka { color: #d97706; }
+.warna-sangat-lancar .angka { color: #047857; }
+.warna-lancar .angka        { color: #16a34a; }
+.warna-agak-lambat .angka   { color: #ca8a04; }
+.warna-lambat .angka        { color: #d97706; }
 .warna-sangat-lambat .angka { color: #ea580c; }
-.warna-rusak .angka { color: #dc2626; }
+.warna-rusak .angka         { color: #dc2626; }
 
 /* ---------- FORM TAMBAH DATA ---------- */
 .form-tambah {
@@ -176,7 +178,9 @@ tbody tr:hover { background: #eef6ff; }
   font-size: 12px;
   font-weight: 600;
 }
-.status.status-lancar        { background: #ecfdf5; color: #15803d; }
+.status.status-sangat-lancar { background: #ecfdf5; color: #047857; }
+.status.status-lancar        { background: #f0fdf4; color: #16a34a; }
+.status.status-agak-lambat   { background: #fefce8; color: #ca8a04; }
 .status.status-lambat        { background: #fef3c7; color: #b45309; }
 .status.status-sangat-lambat { background: #ffedd5; color: #c2410c; }
 .status.status-rusak         { background: #fee2e2; color: #b91c1c; }
@@ -235,6 +239,29 @@ tbody tr:hover { background: #eef6ff; }
 }
 .tombol-batal:hover { background: #f3f4f6; }
 
+/* ---------- PAGINASI ---------- */
+.paginasi {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.btn-halaman {
+  padding: 10px 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+}
+.btn-halaman:hover:not(:disabled) { background: #f3f4f6; }
+.btn-halaman:disabled { opacity: 0.4; cursor: not-allowed; }
+.info-halaman { font-size: 13px; color: #6b7280; }
+
 footer {
   text-align: center;
   margin-top: 20px;
@@ -244,7 +271,6 @@ footer {
   border-radius: 10px;
   padding: 10px;
 }
-
 /* =====================================================================
    RESPONSIVE — MOBILE (layar <= 640px)
    Tabel diubah jadi tumpukan kartu supaya tidak perlu scroll horizontal.
@@ -325,6 +351,11 @@ footer {
   .modal h2 { font-size: 16px; }
   .modal-aksi { flex-direction: column-reverse; gap: 8px; }
   .modal-aksi button { width: 100%; padding: 14px; }
+
+  /* Paginasi: tombol lebih besar, rapi berdampingan */
+  .paginasi { gap: 10px; }
+  .btn-halaman { padding: 12px 16px; flex: 1; }
+  .info-halaman { width: 100%; text-align: center; order: -1; margin-bottom: 4px; }
 
   footer { font-size: 11px; }
 }

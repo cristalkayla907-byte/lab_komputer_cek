@@ -8,7 +8,9 @@
 //   - Menangani tombol Hapus (DELETE)
 // =====================================================================
 
-const DAFTAR_STATUS = ['Lancar', 'Lambat', 'Sangat Lambat', 'Rusak'];
+const DAFTAR_STATUS = ['Sangat Lancar', 'Lancar', 'Agak Lambat', 'Lambat', 'Sangat Lambat', 'Rusak'];
+const JUMLAH_PER_HALAMAN = 10;
+let halamanSekarang = 1;
 
 let dataTerkini = []; // menyimpan data terakhir yang diambil dari server
 
@@ -38,7 +40,9 @@ async function ambilData() {
 
 function renderRingkasan(data) {
   document.getElementById('jumlahTotal').textContent = data.length;
+  document.getElementById('jumlah-sangat-lancar').textContent = data.filter(k => k.status === 'Sangat Lancar').length;
   document.getElementById('jumlah-lancar').textContent = data.filter(k => k.status === 'Lancar').length;
+  document.getElementById('jumlah-agak-lambat').textContent = data.filter(k => k.status === 'Agak Lambat').length;
   document.getElementById('jumlah-lambat').textContent = data.filter(k => k.status === 'Lambat').length;
   document.getElementById('jumlah-sangat-lambat').textContent = data.filter(k => k.status === 'Sangat Lambat').length;
   document.getElementById('jumlah-rusak').textContent = data.filter(k => k.status === 'Rusak').length;
@@ -49,10 +53,19 @@ function renderTabel(data) {
 
   if (data.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#9ca3af; padding: 24px;">Belum ada data komputer</td></tr>`;
+    renderPaginasi(0);
     return;
   }
 
-  tbody.innerHTML = data.map(k => `
+  // Pastikan halamanSekarang tidak melebihi jumlah halaman yang tersedia
+  // (misalnya karena data berkurang setelah dihapus, atau saat refresh otomatis)
+  const totalHalaman = Math.max(1, Math.ceil(data.length / JUMLAH_PER_HALAMAN));
+  if (halamanSekarang > totalHalaman) halamanSekarang = totalHalaman;
+
+  const mulai = (halamanSekarang - 1) * JUMLAH_PER_HALAMAN;
+  const dataHalamanIni = data.slice(mulai, mulai + JUMLAH_PER_HALAMAN);
+
+  tbody.innerHTML = dataHalamanIni.map(k => `
     <tr>
       <td data-label="Nama">${k.nama}</td>
       <td data-label="Ruang">${k.ruang}</td>
@@ -67,6 +80,35 @@ function renderTabel(data) {
       </td>
     </tr>
   `).join('');
+
+  renderPaginasi(data.length);
+}
+
+// ---------------------------------------------------------------------
+// PAGINASI — atur tombol Sebelumnya/Selanjutnya + info halaman
+// ---------------------------------------------------------------------
+function renderPaginasi(totalData) {
+  const info = document.getElementById('infoHalaman');
+  const tombolSebelumnya = document.getElementById('tombolSebelumnya');
+  const tombolSelanjutnya = document.getElementById('tombolSelanjutnya');
+  const totalHalaman = Math.max(1, Math.ceil(totalData / JUMLAH_PER_HALAMAN));
+
+  info.textContent = `Halaman ${halamanSekarang} dari ${totalHalaman} (${totalData} data)`;
+  tombolSebelumnya.disabled = halamanSekarang <= 1;
+  tombolSelanjutnya.disabled = halamanSekarang >= totalHalaman;
+}
+
+function halamanSebelumnya() {
+  if (halamanSekarang <= 1) return;
+  halamanSekarang--;
+  renderTabel(dataTerkini);
+}
+
+function halamanSelanjutnya() {
+  const totalHalaman = Math.max(1, Math.ceil(dataTerkini.length / JUMLAH_PER_HALAMAN));
+  if (halamanSekarang >= totalHalaman) return;
+  halamanSekarang++;
+  renderTabel(dataTerkini);
 }
 
 // ---------------------------------------------------------------------
@@ -194,6 +236,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('formEdit').addEventListener('submit', simpanEdit);
   document.getElementById('tombolBatalEdit').addEventListener('click', tutupModalEdit);
   document.getElementById('tombolToggleForm').addEventListener('click', toggleFormTambah);
+  document.getElementById('tombolSebelumnya').addEventListener('click', halamanSebelumnya);
+  document.getElementById('tombolSelanjutnya').addEventListener('click', halamanSelanjutnya);
 
   // Klik di luar kotak modal (di area overlay gelap) akan menutup modal
   document.getElementById('overlayEdit').addEventListener('click', (event) => {

@@ -19,9 +19,17 @@
         <div class="angka" id="jumlahTotal">0</div>
         <div class="label">Total Komputer</div>
       </div>
+      <div class="kartu-ringkasan warna-sangat-lancar">
+        <div class="angka" id="jumlah-sangat-lancar">0</div>
+        <div class="label">Sangat Lancar</div>
+      </div>
       <div class="kartu-ringkasan warna-lancar">
         <div class="angka" id="jumlah-lancar">0</div>
         <div class="label">Lancar</div>
+      </div>
+      <div class="kartu-ringkasan warna-agak-lambat">
+        <div class="angka" id="jumlah-agak-lambat">0</div>
+        <div class="label">Agak Lambat</div>
       </div>
       <div class="kartu-ringkasan warna-lambat">
         <div class="angka" id="jumlah-lambat">0</div>
@@ -88,6 +96,13 @@
         <!-- Diisi otomatis oleh JavaScript (script.js) -->
       </tbody>
     </table>
+
+    <!-- PAGINASI -->
+    <div class="paginasi" id="paginasi">
+      <button type="button" class="btn-halaman" id="tombolSebelumnya">‹ Sebelumnya</button>
+      <span class="info-halaman" id="infoHalaman">Halaman 1 dari 1</span>
+      <button type="button" class="btn-halaman" id="tombolSelanjutnya">Selanjutnya ›</button>
+    </div>
 
     <footer>Terakhir diperbarui: <span id="waktuUpdate">-</span></footer>
   </div>
