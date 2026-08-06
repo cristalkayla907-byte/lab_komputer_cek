@@ -54,12 +54,12 @@ function renderTabel(data) {
 
   tbody.innerHTML = data.map(k => `
     <tr>
-      <td>${k.nama}</td>
-      <td>${k.ruang}</td>
-      <td>${k.ram}</td>
-      <td>${k.cpu}</td>
-      <td><span class="status ${kelasStatus(k.status)}">${k.status}</span></td>
-      <td>
+      <td data-label="Nama">${k.nama}</td>
+      <td data-label="Ruang">${k.ruang}</td>
+      <td data-label="RAM">${k.ram}</td>
+      <td data-label="CPU">${k.cpu}</td>
+      <td data-label="Status"><span class="status ${kelasStatus(k.status)}">${k.status}</span></td>
+      <td data-label="Aksi">
         <div class="aksi-tabel">
           <button class="btn-aksi btn-edit" onclick="bukaModalEdit(${k.id})">Edit</button>
           <button class="btn-aksi btn-hapus" onclick="hapusData(${k.id})">Hapus</button>

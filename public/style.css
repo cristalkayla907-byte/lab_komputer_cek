@@ -244,3 +244,87 @@ footer {
   border-radius: 10px;
   padding: 10px;
 }
+
+/* =====================================================================
+   RESPONSIVE — MOBILE (layar <= 640px)
+   Tabel diubah jadi tumpukan kartu supaya tidak perlu scroll horizontal.
+===================================================================== */
+@media (max-width: 640px) {
+  body { padding: 16px 10px; }
+
+  header { padding: 16px 14px; margin-bottom: 16px; }
+  header h1 { font-size: 20px; line-height: 1.3; }
+  header p { font-size: 12px; }
+
+  /* Ringkasan: grid 2 kolom rapi, bukan flex-wrap acak */
+  .ringkasan {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .kartu-ringkasan { min-width: 0; padding: 12px 10px; }
+  .kartu-ringkasan .angka { font-size: 20px; }
+
+  /* Form tambah: satu kolom, input lebih mudah disentuh */
+  .toggle-form { padding: 16px; font-size: 15px; }
+  .form-body.tampil { max-height: 700px; padding: 0 14px 16px 14px; }
+  .form-grid { grid-template-columns: 1fr; gap: 4px; }
+  .form-grid input,
+  .form-grid select,
+  .modal input,
+  .modal select { padding: 12px; font-size: 16px; } /* 16px cegah auto-zoom iOS */
+  .tombol-simpan { width: 100%; padding: 14px; font-size: 14px; }
+
+  /* ---------- TABEL -> KARTU ---------- */
+  table, thead, tbody, th, td, tr { display: block; }
+  table { border-radius: 12px; }
+  thead { position: absolute; top: -9999px; left: -9999px; } /* sembunyikan header, tetap ada untuk screen reader jika perlu */
+
+  tbody tr {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 12px;
+    padding: 4px 14px;
+  }
+  tbody tr:hover { background: #fff; } /* nonaktifkan hover highlight khas desktop */
+
+  tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14px;
+    text-align: right;
+  }
+  tbody tr td:last-child { border-bottom: none; }
+
+  /* Label kolom ditampilkan di kiri, mengambil dari atribut data-label */
+  tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 12px;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  /* Sel Aksi: tombol full width, susun rapi */
+  td[data-label="Aksi"] { flex-direction: column; align-items: stretch; }
+  td[data-label="Aksi"]::before { margin-bottom: 6px; }
+  .aksi-tabel { width: 100%; gap: 8px; }
+  .btn-aksi { flex: 1; padding: 10px; font-size: 13px; }
+
+  /* Modal edit: hampir full-screen, mudah dijangkau jempol */
+  .modal { padding: 20px; max-width: 100%; border-radius: 12px; }
+  .modal h2 { font-size: 16px; }
+  .modal-aksi { flex-direction: column-reverse; gap: 8px; }
+  .modal-aksi button { width: 100%; padding: 14px; }
+
+  footer { font-size: 11px; }
+}
