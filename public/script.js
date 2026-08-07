@@ -219,15 +219,28 @@ async function hapusData(id) {
 // ---------------------------------------------------------------------
 // RIWAYAT REPARASI — buka modal, tampilkan histori, tambah/hapus catatan
 // ---------------------------------------------------------------------
+const JUMLAH_RIWAYAT_AWAL = 4;   // jumlah laporan yang tampil pertama kali dibuka
+const TAMBAHAN_RIWAYAT_PER_KLIK = 4; // nambah berapa laporan tiap klik "muat lebih"
+let jumlahRiwayatTampil = JUMLAH_RIWAYAT_AWAL;
+
 function bukaModalRiwayat(id) {
   const komputer = dataTerkini.find(k => k.id === id);
   if (!komputer) return;
 
   document.getElementById('namaPCRiwayat').textContent = `${komputer.nama} (${komputer.ruang})`;
-  document.getElementById('formRiwayat').idKomputer.value = komputer.id;
-  document.getElementById('formRiwayat').reset();
-  document.getElementById('formRiwayat').idKomputer.value = komputer.id; // reset() tadi ikut mengosongkan, isi ulang
 
+  const form = document.getElementById('formRiwayat');
+  form.reset();
+  form.idKomputer.value = komputer.id;
+
+  // Form tambah laporan selalu mulai dalam keadaan tertutup tiap buka modal
+  const formBody = document.getElementById('formBodyRiwayat');
+  const tombolToggle = document.getElementById('tombolToggleFormRiwayat');
+  formBody.classList.remove('tampil');
+  tombolToggle.classList.remove('aktif');
+  tombolToggle.setAttribute('aria-expanded', 'false');
+
+  jumlahRiwayatTampil = JUMLAH_RIWAYAT_AWAL;
   renderDaftarRiwayat(komputer);
   document.getElementById('overlayRiwayat').classList.add('tampil');
 }
@@ -236,19 +249,33 @@ function tutupModalRiwayat() {
   document.getElementById('overlayRiwayat').classList.remove('tampil');
 }
 
+function toggleFormRiwayat() {
+  const body = document.getElementById('formBodyRiwayat');
+  const tombol = document.getElementById('tombolToggleFormRiwayat');
+  const sedangTampil = body.classList.toggle('tampil');
+  tombol.classList.toggle('aktif', sedangTampil);
+  tombol.setAttribute('aria-expanded', sedangTampil);
+}
+
 function renderDaftarRiwayat(komputer) {
   const wadah = document.getElementById('daftarRiwayat');
+  const tombolMuatLebih = document.getElementById('tombolMuatLebihRiwayat');
+  const badge = document.getElementById('badgeJumlahRiwayat');
   const riwayat = komputer.riwayatReparasi || [];
 
+  badge.textContent = riwayat.length === 1 ? '1 laporan' : `${riwayat.length} laporan`;
+
   if (riwayat.length === 0) {
-    wadah.innerHTML = `<p class="riwayat-kosong">Belum ada riwayat reparasi untuk komputer ini.</p>`;
+    wadah.innerHTML = `<p class="riwayat-kosong">📭 Belum ada riwayat reparasi untuk komputer ini.<br>Klik "Tambah Laporan Baru" di bawah untuk mencatat yang pertama.</p>`;
+    tombolMuatLebih.style.display = 'none';
     return;
   }
 
   // Tampilkan yang paling baru duluan (urut berdasarkan tanggal reparasi)
   const terurut = [...riwayat].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const dataTampil = terurut.slice(0, jumlahRiwayatTampil);
 
-  wadah.innerHTML = terurut.map(r => `
+  wadah.innerHTML = dataTampil.map(r => `
     <div class="item-riwayat">
       <div class="item-riwayat-header">
         <span class="item-riwayat-tanggal">📅 ${formatTanggalIndo(r.tanggal)}</span>
@@ -260,6 +287,24 @@ function renderDaftarRiwayat(komputer) {
       <p class="item-riwayat-hasil">${r.hasilAkhir}</p>
     </div>
   `).join('');
+
+  // Tombol "muat lebih banyak" hanya muncul kalau masih ada sisa data
+  const sisa = terurut.length - dataTampil.length;
+  if (sisa > 0) {
+    tombolMuatLebih.style.display = 'block';
+    tombolMuatLebih.textContent = `⌄ Tampilkan ${Math.min(sisa, TAMBAHAN_RIWAYAT_PER_KLIK)} laporan lainnya (sisa ${sisa})`;
+  } else {
+    tombolMuatLebih.style.display = 'none';
+  }
+}
+
+function muatLebihRiwayat() {
+  const idKomputer = parseInt(document.getElementById('formRiwayat').idKomputer.value);
+  const komputer = dataTerkini.find(k => k.id === idKomputer);
+  if (!komputer) return;
+
+  jumlahRiwayatTampil += TAMBAHAN_RIWAYAT_PER_KLIK;
+  renderDaftarRiwayat(komputer);
 }
 
 function formatTanggalIndo(tanggalISO) {
@@ -292,10 +337,14 @@ async function simpanRiwayat(event) {
 
   await ambilData();
   const komputerTerbaru = dataTerkini.find(k => k.id === idKomputer);
-  if (komputerTerbaru) renderDaftarRiwayat(komputerTerbaru);
+  if (komputerTerbaru) {
+    jumlahRiwayatTampil = JUMLAH_RIWAYAT_AWAL; // biar laporan baru yang paling atas selalu kelihatan
+    renderDaftarRiwayat(komputerTerbaru);
+  }
 
   form.reset();
   form.idKomputer.value = idKomputer;
+  toggleFormRiwayat(); // tutup lagi form-nya setelah berhasil simpan, biar fokus ke daftar
 }
 
 async function hapusRiwayatEntry(idKomputer, idRiwayat) {
@@ -371,6 +420,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tombolBatalEdit').addEventListener('click', tutupModalEdit);
   document.getElementById('tombolTutupRiwayat').addEventListener('click', tutupModalRiwayat);
   document.getElementById('tombolToggleForm').addEventListener('click', toggleFormTambah);
+  document.getElementById('tombolToggleFormRiwayat').addEventListener('click', toggleFormRiwayat);
+  document.getElementById('tombolMuatLebihRiwayat').addEventListener('click', muatLebihRiwayat);
   document.getElementById('tombolSebelumnya').addEventListener('click', halamanSebelumnya);
   document.getElementById('tombolSelanjutnya').addEventListener('click', halamanSelanjutnya);
   document.getElementById('tombolSinkron').addEventListener('click', sinkronDariSheet);

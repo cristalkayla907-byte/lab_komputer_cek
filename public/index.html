@@ -150,34 +150,45 @@
   <!-- MODAL RIWAYAT REPARASI PER-PC -->
   <div class="overlay" id="overlayRiwayat">
     <div class="modal modal-riwayat">
-      <h2>🛠️ Riwayat Reparasi — <span id="namaPCRiwayat">-</span></h2>
+      <div class="modal-riwayat-header">
+        <h2>🛠️ Riwayat Reparasi — <span id="namaPCRiwayat">-</span></h2>
+        <span class="badge-jumlah-riwayat" id="badgeJumlahRiwayat">0 laporan</span>
+      </div>
 
       <div class="daftar-riwayat" id="daftarRiwayat">
         <!-- Diisi otomatis oleh JavaScript -->
       </div>
+      <button type="button" class="tombol-muat-lebih" id="tombolMuatLebihRiwayat" style="display:none;"></button>
 
-      <hr class="pemisah-riwayat">
-
-      <h3 class="judul-form-riwayat">+ Laporan Per-PC</h3>
-      <form id="formRiwayat">
-        <input type="hidden" name="idKomputer">
-        <label>
-          Tanggal Reparasi
-          <input type="date" name="tanggal" required>
-        </label>
-        <label>
-          Action
-          <textarea name="action" rows="2" placeholder="Contoh: Cek RAM, bersihkan debu, ganti thermal paste" required></textarea>
-        </label>
-        <label>
-          Hasil Akhir
-          <textarea name="hasilAkhir" rows="3" placeholder="Contoh: RAM diganti ke 8GB, komputer sudah normal kembali" required></textarea>
-        </label>
-        <div class="modal-aksi">
-          <button type="button" class="tombol-batal" id="tombolTutupRiwayat">Tutup</button>
-          <button type="submit" class="tombol-simpan">Simpan Laporan</button>
+      <!-- FORM TAMBAH LAPORAN — disembunyikan dulu, dibuka lewat tombol -->
+      <div class="tambah-laporan-section">
+        <button type="button" class="toggle-form toggle-form-riwayat" id="tombolToggleFormRiwayat" aria-expanded="false">
+          <span>➕ Tambah Laporan Baru</span>
+          <span class="ikon-panah" id="ikonPanahRiwayat">▾</span>
+        </button>
+        <div class="form-body form-body-riwayat" id="formBodyRiwayat">
+          <form id="formRiwayat">
+            <input type="hidden" name="idKomputer">
+            <label>
+              Tanggal Reparasi
+              <input type="date" name="tanggal" required>
+            </label>
+            <label>
+              Action
+              <textarea name="action" rows="2" placeholder="Contoh: Cek RAM, bersihkan debu, ganti thermal paste" required></textarea>
+            </label>
+            <label>
+              Hasil Akhir
+              <textarea name="hasilAkhir" rows="3" placeholder="Contoh: RAM diganti ke 8GB, komputer sudah normal kembali" required></textarea>
+            </label>
+            <button type="submit" class="tombol-simpan">Simpan Laporan</button>
+          </form>
         </div>
-      </form>
+      </div>
+
+      <div class="modal-aksi modal-aksi-riwayat">
+        <button type="button" class="tombol-batal" id="tombolTutupRiwayat">Tutup</button>
+      </div>
     </div>
   </div>
 
