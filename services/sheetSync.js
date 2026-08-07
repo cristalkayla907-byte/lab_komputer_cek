@@ -16,7 +16,8 @@
 //   4. Ubah tulisan status di spreadsheet ("lancar", "sangat Lemot",
 //      dst) menjadi status baku yang dipakai web ini
 //   5. Untuk tiap baris, kalau "Nomor PC"-nya belum ada di data ->
-//      tambahkan otomatis. Kalau sudah ada -> dilewati (tidak dobel).
+//      tambahkan otomatis. Kalau sudah ada -> data DIPERBARUI kalau
+//      ada perubahan (ruang/ram/cpu/status), bukan cuma dilewati.
 // =====================================================================
 
 const https = require('https');
@@ -167,39 +168,80 @@ async function ambilDataDariSheet() {
 }
 
 // ---------------------------------------------------------------------
+// Menyimpan kapan sinkron (manual maupun otomatis) terakhir kali
+// berhasil dijalankan, supaya frontend bisa menampilkannya walau
+// halaman baru saja di-refresh (pesan sinkron biasa hilang saat reload,
+// tapi waktu ini tetap tersimpan selama server menyala).
+// ---------------------------------------------------------------------
+let waktuSinkronTerakhir = null;
+
+function getWaktuSinkronTerakhir() {
+  return waktuSinkronTerakhir;
+}
+
+// ---------------------------------------------------------------------
 // FUNGSI UTAMA — sinkronkan data dari spreadsheet ke daftar komputer.
-// Data yang "Nomor PC"-nya sudah ada (dibandingkan tanpa peduli huruf
-// besar/kecil) TIDAK ditambahkan lagi, supaya tidak dobel.
+//   - "Nomor PC" yang BELUM ada di data web -> ditambahkan (seperti dulu).
+//   - "Nomor PC" yang SUDAH ada -> datanya DIPERBARUI (ruang/ram/cpu/
+//     status) kalau ada perubahan di spreadsheet dibanding data di web.
+//     Ini supaya kalau kondisi PC berubah (misal "lancar" -> "rusak")
+//     di spreadsheet, web ikut ter-update otomatis, bukan cuma nambah
+//     data baru saja.
 // Mengembalikan ringkasan hasil sinkronisasi.
 // ---------------------------------------------------------------------
 async function sinkronkanDariSheet() {
   const dataSheet = await ambilDataDariSheet();
   const dataSekarang = komputerModel.getSemua();
-  const namaYangSudahAda = new Set(dataSekarang.map(k => k.nama.trim().toLowerCase()));
+  const petaDataSekarang = new Map(
+    dataSekarang.map(k => [k.nama.trim().toLowerCase(), k])
+  );
 
   let ditambahkan = 0;
-  let dilewatiKarenaDobel = 0;
+  let diperbarui = 0;
+  let tidakBerubah = 0;
   const namaBaru = [];
+  const namaDiperbarui = [];
 
   for (const item of dataSheet) {
     const kunci = item.nama.toLowerCase();
-    if (namaYangSudahAda.has(kunci)) {
-      dilewatiKarenaDobel++;
+    const dataLama = petaDataSekarang.get(kunci);
+
+    if (!dataLama) {
+      // Belum ada -> tambahkan sebagai data baru
+      const komputerBaru = komputerModel.tambah(item);
+      petaDataSekarang.set(kunci, komputerBaru); // supaya baris dobel DALAM sheet itu sendiri juga tidak ganda
+      namaBaru.push(item.nama);
+      ditambahkan++;
       continue;
     }
-    komputerModel.tambah(item);
-    namaYangSudahAda.add(kunci); // supaya baris dobel DALAM sheet itu sendiri juga tidak ganda
-    namaBaru.push(item.nama);
-    ditambahkan++;
+
+    // Sudah ada -> cek apakah datanya berubah dibanding spreadsheet
+    const adaPerubahan =
+      dataLama.ruang !== item.ruang ||
+      dataLama.ram !== item.ram ||
+      dataLama.cpu !== item.cpu ||
+      dataLama.status !== item.status;
+
+    if (adaPerubahan) {
+      komputerModel.ubah(dataLama.id, item);
+      namaDiperbarui.push(item.nama);
+      diperbarui++;
+    } else {
+      tidakBerubah++;
+    }
   }
+
+  waktuSinkronTerakhir = new Date().toISOString();
 
   return {
     dibacaDariSheet: dataSheet.length,
     ditambahkan,
-    dilewatiKarenaDobel,
+    diperbarui,
+    tidakBerubah,
     namaBaru,
-    waktu: new Date().toISOString(),
+    namaDiperbarui,
+    waktu: waktuSinkronTerakhir,
   };
 }
 
-module.exports = { sinkronkanDariSheet };
+module.exports = { sinkronkanDariSheet, getWaktuSinkronTerakhir };

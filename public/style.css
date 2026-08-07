@@ -80,6 +80,70 @@ header p { color: #6b7280; margin-top: 6px; font-size: 14px; }
 .tombol-sinkron:hover:not(:disabled) { background: #15803d; }
 .tombol-sinkron:disabled { opacity: 0.7; cursor: wait; }
 .info-sinkron { font-size: 13px; font-weight: 500; }
+.info-sinkron-terakhir { font-size: 12px; color: #9ca3af; margin-left: auto; }
+
+/* ---------- PENCARIAN & FILTER TABEL ---------- */
+.baris-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.kotak-cari {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+.kotak-cari .ikon-cari {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.kotak-cari input {
+  width: 100%;
+  padding: 10px 12px 10px 34px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: #111827;
+}
+.kotak-cari input:focus { outline: none; border-color: #2563eb; }
+
+.baris-filter select {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  color: #111827;
+  cursor: pointer;
+}
+
+.tombol-export {
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.tombol-export:hover { background: #f3f4f6; }
+
+.info-hasil-filter {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 10px;
+  min-height: 16px;
+}
 
 /* ---------- FORM TAMBAH DATA ---------- */
 .form-tambah {
@@ -193,6 +257,33 @@ td {
 tbody tr:last-child td { border-bottom: none; }
 tbody tr { transition: background-color 0.15s ease; }
 tbody tr:hover { background: #eef6ff; }
+
+/* Baris untuk PC berstatus Rusak / Sangat Lambat -> disorot pakai
+   garis merah tipis di kiri, supaya langsung kelihatan tanpa harus
+   scan warna badge status satu-satu */
+tbody tr.baris-perhatian { background: #fef2f2; box-shadow: inset 3px 0 0 #dc2626; }
+tbody tr.baris-perhatian:hover { background: #fee2e2; }
+
+/* Header kolom yang bisa diklik untuk sortir */
+.th-sortir { cursor: pointer; user-select: none; white-space: nowrap; }
+.th-sortir:hover { color: #93c5fd; }
+.ikon-sortir { font-size: 10px; margin-left: 4px; display: inline-block; width: 10px; }
+.th-sortir.aktif-sortir { color: #93c5fd; }
+
+/* Badge jumlah riwayat reparasi di kolom "Riwayat" tabel utama */
+.badge-riwayat-tabel {
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #6b7280;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.badge-riwayat-tabel:hover { background: #f3f4f6; }
+.badge-riwayat-tabel.ada-riwayat { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+.badge-riwayat-tabel.ada-riwayat:hover { background: #c7d2fe; }
 
 .status {
   display: inline-block;
@@ -469,6 +560,15 @@ footer {
   .baris-aksi-atas { flex-direction: column; align-items: stretch; gap: 8px; }
   .tombol-sinkron { width: 100%; padding: 14px; }
   .info-sinkron { text-align: center; }
+  .info-sinkron-terakhir { margin-left: 0; text-align: center; }
+
+  /* Pencarian & filter: full width, ditumpuk ke bawah */
+  .baris-filter { flex-direction: column; align-items: stretch; }
+  .kotak-cari input,
+  .baris-filter select,
+  .tombol-export { width: 100%; padding: 12px 12px 12px 34px; font-size: 16px; } /* 16px cegah auto-zoom iOS */
+  .baris-filter select,
+  .tombol-export { padding: 12px; }
 
   /* Form tambah: satu kolom, input lebih mudah disentuh */
   .toggle-form { padding: 16px; font-size: 15px; }

@@ -13,26 +13,41 @@
 const express = require('express');
 const router = express.Router();
 const komputerModel = require('../data/komputer');
-const { sinkronkanDariSheet } = require('../services/sheetSync');
+const { sinkronkanDariSheet, getWaktuSinkronTerakhir } = require('../services/sheetSync');
 
 // ---------------------------------------------------------------------
-// POST /api/komputer/sinkron-sheet -> ambil data baru dari Google
-// Spreadsheet dan tambahkan otomatis ke daftar komputer (skip yang
-// sudah ada, berdasarkan Nomor PC).
+// POST /api/komputer/sinkron-sheet -> ambil data dari Google Spreadsheet:
+//   - data baru (Nomor PC belum ada)  -> ditambahkan
+//   - data lama yang kondisinya berubah di spreadsheet -> diperbarui
 // ---------------------------------------------------------------------
 router.post('/sinkron-sheet', async (req, res) => {
   try {
     const ringkasan = await sinkronkanDariSheet();
+
+    const bagianPesan = [];
+    if (ringkasan.ditambahkan > 0) bagianPesan.push(`${ringkasan.ditambahkan} data baru ditambahkan`);
+    if (ringkasan.diperbarui > 0) bagianPesan.push(`${ringkasan.diperbarui} data diperbarui`);
+
     res.json({
-      pesan: ringkasan.ditambahkan > 0
-        ? `Berhasil menambahkan ${ringkasan.ditambahkan} data baru dari spreadsheet.`
-        : 'Sinkron selesai, tidak ada data baru (semua sudah tercatat).',
+      pesan: bagianPesan.length > 0
+        ? `Sinkron berhasil: ${bagianPesan.join(', ')}.`
+        : 'Sinkron selesai, tidak ada perubahan (semua data sudah sesuai).',
       ...ringkasan,
     });
   } catch (err) {
     console.error('⚠️  Gagal sinkron dari spreadsheet:', err.message);
     res.status(500).json({ pesan: 'Gagal mengambil data dari spreadsheet: ' + err.message });
   }
+});
+
+// ---------------------------------------------------------------------
+// GET /api/komputer/sinkron-sheet/terakhir -> waktu sinkron (manual
+// maupun otomatis) yang paling terakhir berhasil dijalankan. Dipakai
+// frontend supaya info "terakhir sinkron" tetap ada walau halaman
+// baru saja di-refresh (bukan cuma pesan sekali tampil yang hilang).
+// ---------------------------------------------------------------------
+router.get('/sinkron-sheet/terakhir', (req, res) => {
+  res.json({ waktu: getWaktuSinkronTerakhir() });
 });
 
 // ---------------------------------------------------------------------

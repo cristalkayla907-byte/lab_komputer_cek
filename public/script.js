@@ -9,10 +9,21 @@
 // =====================================================================
 
 const DAFTAR_STATUS = ['Sangat Lancar', 'Lancar', 'Agak Lambat', 'Lambat', 'Sangat Lambat', 'Rusak'];
+// Status yang perlu langsung "kelihatan" di tabel karena butuh perhatian/tindakan
+const STATUS_PERLU_PERHATIAN = ['Rusak', 'Sangat Lambat'];
 const JUMLAH_PER_HALAMAN = 10;
 let halamanSekarang = 1;
 
 let dataTerkini = []; // menyimpan data terakhir yang diambil dari server
+
+// ---------------------------------------------------------------------
+// STATE PENCARIAN, FILTER & SORTIR TABEL
+// ---------------------------------------------------------------------
+let kataKunciCari = '';
+let filterRuangAktif = '';
+let filterStatusAktif = '';
+let kolomSortir = null;   // null = urutan asli (sesuai id)
+let arahSortir = 'asc';   // 'asc' atau 'desc'
 
 // ---------------------------------------------------------------------
 // Helper kecil
@@ -27,6 +38,108 @@ function isiPilihanStatus(elemenSelect, statusTerpilih) {
   ).join('');
 }
 
+// Ambil angka pertama dari teks RAM (misal "16 GB" -> 16), supaya bisa
+// diurutkan berdasarkan besarnya, bukan urutan huruf ("16" < "4" secara teks).
+function angkaDariRam(teksRam) {
+  const cocok = String(teksRam).match(/[\d.]+/);
+  return cocok ? parseFloat(cocok[0]) : 0;
+}
+
+// ---------------------------------------------------------------------
+// Isi ulang pilihan dropdown "Filter Ruang" berdasarkan ruang-ruang yang
+// benar-benar ada di data saat ini (supaya otomatis nambah sendiri kalau
+// ada lab baru, tanpa perlu diedit manual).
+// ---------------------------------------------------------------------
+function perbaruiPilihanFilterRuang(data) {
+  const select = document.getElementById('filterRuang');
+  const ruangSekarangDipilih = select.value;
+
+  const daftarRuang = [...new Set(data.map(k => k.ruang))].sort((a, b) => a.localeCompare(b));
+
+  select.innerHTML = '<option value="">Semua Ruang</option>' +
+    daftarRuang.map(r => `<option value="${r}">${r}</option>`).join('');
+
+  // Pertahankan pilihan sebelumnya kalau opsinya masih ada
+  if (daftarRuang.includes(ruangSekarangDipilih)) {
+    select.value = ruangSekarangDipilih;
+  }
+}
+
+function perbaruiPilihanFilterStatus() {
+  const select = document.getElementById('filterStatus');
+  if (select.options.length > 1) return; // hanya diisi sekali, statusnya tetap (tidak dinamis)
+  select.innerHTML += DAFTAR_STATUS.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+// ---------------------------------------------------------------------
+// Terapkan pencarian + filter + sortir ke data, mengembalikan array
+// baru (tidak mengubah dataTerkini asli).
+// ---------------------------------------------------------------------
+function dataSetelahFilterDanSortir() {
+  let hasil = [...dataTerkini];
+
+  if (kataKunciCari.trim() !== '') {
+    const kunci = kataKunciCari.trim().toLowerCase();
+    hasil = hasil.filter(k => k.nama.toLowerCase().includes(kunci));
+  }
+
+  if (filterRuangAktif !== '') {
+    hasil = hasil.filter(k => k.ruang === filterRuangAktif);
+  }
+
+  if (filterStatusAktif !== '') {
+    hasil = hasil.filter(k => k.status === filterStatusAktif);
+  }
+
+  if (kolomSortir) {
+    const arah = arahSortir === 'asc' ? 1 : -1;
+    hasil.sort((a, b) => {
+      let nilaiA, nilaiB;
+      if (kolomSortir === 'ram') {
+        nilaiA = angkaDariRam(a.ram);
+        nilaiB = angkaDariRam(b.ram);
+      } else if (kolomSortir === 'status') {
+        // urutkan berdasar tingkat "keparahan" status, bukan abjad,
+        // supaya "Rusak"/"Sangat Lambat" bisa dikelompokkan secara berarti
+        nilaiA = DAFTAR_STATUS.indexOf(a.status);
+        nilaiB = DAFTAR_STATUS.indexOf(b.status);
+      } else {
+        nilaiA = String(a[kolomSortir]).toLowerCase();
+        nilaiB = String(b[kolomSortir]).toLowerCase();
+      }
+      if (nilaiA < nilaiB) return -1 * arah;
+      if (nilaiA > nilaiB) return 1 * arah;
+      return 0;
+    });
+  }
+
+  return hasil;
+}
+
+function perbaruiIkonSortir() {
+  document.querySelectorAll('.th-sortir').forEach(th => {
+    const ikon = th.querySelector('.ikon-sortir');
+    if (th.dataset.sort === kolomSortir) {
+      ikon.textContent = arahSortir === 'asc' ? '▲' : '▼';
+      th.classList.add('aktif-sortir');
+    } else {
+      ikon.textContent = '';
+      th.classList.remove('aktif-sortir');
+    }
+  });
+}
+
+function urutkanKolom(kolom) {
+  if (kolomSortir === kolom) {
+    arahSortir = arahSortir === 'asc' ? 'desc' : 'asc';
+  } else {
+    kolomSortir = kolom;
+    arahSortir = 'asc';
+  }
+  perbaruiIkonSortir();
+  renderTabel();
+}
+
 // ---------------------------------------------------------------------
 // READ — ambil data dari server lalu render ulang tampilan
 // ---------------------------------------------------------------------
@@ -34,7 +147,8 @@ async function ambilData() {
   const res = await fetch('/api/komputer');
   dataTerkini = await res.json();
   renderRingkasan(dataTerkini);
-  renderTabel(dataTerkini);
+  perbaruiPilihanFilterRuang(dataTerkini);
+  renderTabel();
   document.getElementById('waktuUpdate').textContent = new Date().toLocaleTimeString('id-ID');
 }
 
@@ -48,30 +162,49 @@ function renderRingkasan(data) {
   document.getElementById('jumlah-rusak').textContent = data.filter(k => k.status === 'Rusak').length;
 }
 
-function renderTabel(data) {
+function renderTabel() {
   const tbody = document.getElementById('isiTabel');
+  const infoHasilFilter = document.getElementById('infoHasilFilter');
+  const data = dataSetelahFilterDanSortir();
+  const sedangDifilter = kataKunciCari.trim() !== '' || filterRuangAktif !== '' || filterStatusAktif !== '';
+
+  infoHasilFilter.textContent = sedangDifilter
+    ? `Menampilkan ${data.length} dari ${dataTerkini.length} komputer sesuai pencarian/filter`
+    : '';
 
   if (data.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#9ca3af; padding: 24px;">Belum ada data komputer</td></tr>`;
+    const pesanKosong = sedangDifilter
+      ? 'Tidak ada komputer yang cocok dengan pencarian/filter ini'
+      : 'Belum ada data komputer';
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#9ca3af; padding: 24px;">${pesanKosong}</td></tr>`;
     renderPaginasi(0);
     return;
   }
 
   // Pastikan halamanSekarang tidak melebihi jumlah halaman yang tersedia
-  // (misalnya karena data berkurang setelah dihapus, atau saat refresh otomatis)
+  // (misalnya karena data berkurang setelah dihapus/difilter, atau saat refresh otomatis)
   const totalHalaman = Math.max(1, Math.ceil(data.length / JUMLAH_PER_HALAMAN));
   if (halamanSekarang > totalHalaman) halamanSekarang = totalHalaman;
 
   const mulai = (halamanSekarang - 1) * JUMLAH_PER_HALAMAN;
   const dataHalamanIni = data.slice(mulai, mulai + JUMLAH_PER_HALAMAN);
 
-  tbody.innerHTML = dataHalamanIni.map(k => `
-    <tr>
+  tbody.innerHTML = dataHalamanIni.map(k => {
+    const jumlahRiwayat = (k.riwayatReparasi || []).length;
+    const perluPerhatian = STATUS_PERLU_PERHATIAN.includes(k.status);
+
+    return `
+    <tr class="${perluPerhatian ? 'baris-perhatian' : ''}">
       <td data-label="Nama">${k.nama}</td>
       <td data-label="Ruang">${k.ruang}</td>
       <td data-label="RAM">${k.ram}</td>
       <td data-label="CPU">${k.cpu}</td>
       <td data-label="Status"><span class="status ${kelasStatus(k.status)}">${k.status}</span></td>
+      <td data-label="Riwayat">
+        <button class="badge-riwayat-tabel ${jumlahRiwayat > 0 ? 'ada-riwayat' : ''}" onclick="bukaModalRiwayat(${k.id})" title="Lihat riwayat reparasi PC ini">
+          🛠️ ${jumlahRiwayat}
+        </button>
+      </td>
       <td data-label="Aksi">
         <div class="aksi-tabel">
           <button class="btn-aksi btn-riwayat" onclick="bukaModalRiwayat(${k.id})" title="Tambah / lihat riwayat reparasi PC ini">+ Laporan</button>
@@ -80,7 +213,8 @@ function renderTabel(data) {
         </div>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 
   renderPaginasi(data.length);
 }
@@ -102,14 +236,14 @@ function renderPaginasi(totalData) {
 function halamanSebelumnya() {
   if (halamanSekarang <= 1) return;
   halamanSekarang--;
-  renderTabel(dataTerkini);
+  renderTabel();
 }
 
 function halamanSelanjutnya() {
   const totalHalaman = Math.max(1, Math.ceil(dataTerkini.length / JUMLAH_PER_HALAMAN));
   if (halamanSekarang >= totalHalaman) return;
   halamanSekarang++;
-  renderTabel(dataTerkini);
+  renderTabel();
 }
 
 // ---------------------------------------------------------------------
@@ -386,14 +520,75 @@ async function sinkronDariSheet() {
     }
 
     info.textContent = hasil.pesan;
-    info.style.color = hasil.ditambahkan > 0 ? '#15803d' : '#6b7280';
+    info.style.color = (hasil.ditambahkan > 0 || hasil.diperbarui > 0) ? '#15803d' : '#6b7280';
     await ambilData();
+    await perbaruiInfoSinkronTerakhir();
   } catch (err) {
     info.textContent = 'Gagal menghubungi server untuk sinkron';
     info.style.color = '#b91c1c';
   } finally {
     tombol.disabled = false;
     tombol.textContent = '🔄 Sinkron dari Spreadsheet';
+  }
+}
+
+// ---------------------------------------------------------------------
+// EXPORT CSV — unduh data yang SEDANG TAMPIL (sesuai pencarian/filter
+// yang aktif) sebagai file .csv, bisa langsung dibuka di Excel.
+// ---------------------------------------------------------------------
+function exportKeCSV() {
+  const data = dataSetelahFilterDanSortir();
+
+  if (data.length === 0) {
+    alert('Tidak ada data untuk diexport.');
+    return;
+  }
+
+  const header = ['Nama', 'Ruang', 'RAM', 'CPU', 'Status', 'Jumlah Riwayat Reparasi'];
+  const bungkusCSV = (teks) => `"${String(teks).replace(/"/g, '""')}"`;
+
+  const baris = data.map(k => [
+    k.nama, k.ruang, k.ram, k.cpu, k.status, (k.riwayatReparasi || []).length
+  ].map(bungkusCSV).join(','));
+
+  const isiCSV = [header.map(bungkusCSV).join(','), ...baris].join('\r\n');
+
+  // Tambahkan BOM (\uFEFF) supaya Excel membaca karakter dengan benar
+  const blob = new Blob(['\uFEFF' + isiCSV], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const tanggalFile = new Date().toISOString().slice(0, 10);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `data-komputer-lab-${tanggalFile}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ---------------------------------------------------------------------
+// INFO SINKRON TERAKHIR — ambil & tampilkan kapan sinkron (manual
+// maupun otomatis dari server) terakhir kali berhasil, supaya info-nya
+// tidak hilang walau halaman baru saja di-refresh.
+// ---------------------------------------------------------------------
+async function perbaruiInfoSinkronTerakhir() {
+  try {
+    const res = await fetch('/api/komputer/sinkron-sheet/terakhir');
+    const hasil = await res.json();
+    const elemen = document.getElementById('infoSinkronTerakhir');
+
+    if (!hasil.waktu) {
+      elemen.textContent = '';
+      return;
+    }
+
+    const waktu = new Date(hasil.waktu).toLocaleString('id-ID', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+    elemen.textContent = `Sinkron terakhir: ${waktu}`;
+  } catch (err) {
+    // Gagal ambil info bukan hal kritis, cukup dibiarkan (tidak mengganggu tampilan lain)
   }
 }
 
@@ -413,6 +608,7 @@ function toggleFormTambah() {
 // ---------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
   isiPilihanStatus(document.getElementById('statusTambah'), DAFTAR_STATUS[0]);
+  perbaruiPilihanFilterStatus();
 
   document.getElementById('formTambah').addEventListener('submit', tambahData);
   document.getElementById('formEdit').addEventListener('submit', simpanEdit);
@@ -425,6 +621,30 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('tombolSebelumnya').addEventListener('click', halamanSebelumnya);
   document.getElementById('tombolSelanjutnya').addEventListener('click', halamanSelanjutnya);
   document.getElementById('tombolSinkron').addEventListener('click', sinkronDariSheet);
+  document.getElementById('tombolExport').addEventListener('click', exportKeCSV);
+
+  // Pencarian & filter -> reset ke halaman 1 supaya tidak "nyasar" di
+  // halaman yang mendadak kosong setelah hasil filter berkurang
+  document.getElementById('inputCari').addEventListener('input', (event) => {
+    kataKunciCari = event.target.value;
+    halamanSekarang = 1;
+    renderTabel();
+  });
+  document.getElementById('filterRuang').addEventListener('change', (event) => {
+    filterRuangAktif = event.target.value;
+    halamanSekarang = 1;
+    renderTabel();
+  });
+  document.getElementById('filterStatus').addEventListener('change', (event) => {
+    filterStatusAktif = event.target.value;
+    halamanSekarang = 1;
+    renderTabel();
+  });
+
+  // Sortir tabel dengan klik judul kolom
+  document.querySelectorAll('.th-sortir').forEach(th => {
+    th.addEventListener('click', () => urutkanKolom(th.dataset.sort));
+  });
 
   // Klik di luar kotak modal (di area overlay gelap) akan menutup modal
   document.getElementById('overlayEdit').addEventListener('click', (event) => {
@@ -435,5 +655,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   ambilData();
+  perbaruiInfoSinkronTerakhir();
   setInterval(ambilData, 5000); // refresh data otomatis tiap 5 detik
 });

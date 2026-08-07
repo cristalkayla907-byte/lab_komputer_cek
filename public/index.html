@@ -49,6 +49,7 @@
     <div class="baris-aksi-atas">
       <button type="button" class="tombol-sinkron" id="tombolSinkron">🔄 Sinkron dari Spreadsheet</button>
       <span class="info-sinkron" id="infoSinkron"></span>
+      <span class="info-sinkron-terakhir" id="infoSinkronTerakhir"></span>
     </div>
 
     <!-- FORM TAMBAH DATA (CREATE) — bisa disembunyikan/ditampilkan -->
@@ -86,15 +87,35 @@
       </div>
     </section>
 
+    <!-- PENCARIAN & FILTER -->
+    <div class="baris-filter">
+      <div class="kotak-cari">
+        <span class="ikon-cari">🔍</span>
+        <input type="text" id="inputCari" placeholder="Cari nama / nomor PC..." autocomplete="off">
+      </div>
+
+      <select id="filterRuang">
+        <option value="">Semua Ruang</option>
+      </select>
+
+      <select id="filterStatus">
+        <option value="">Semua Status</option>
+      </select>
+
+      <button type="button" class="tombol-export" id="tombolExport" title="Unduh data yang tampil sebagai CSV (bisa dibuka di Excel)">⬇️ Export CSV</button>
+    </div>
+    <div class="info-hasil-filter" id="infoHasilFilter"></div>
+
     <!-- TABEL DATA KOMPUTER -->
     <table>
       <thead>
         <tr>
-          <th>Nama</th>
-          <th>Ruang</th>
-          <th>RAM</th>
+          <th data-sort="nama" class="th-sortir">Nama <span class="ikon-sortir"></span></th>
+          <th data-sort="ruang" class="th-sortir">Ruang <span class="ikon-sortir"></span></th>
+          <th data-sort="ram" class="th-sortir">RAM <span class="ikon-sortir"></span></th>
           <th>CPU</th>
-          <th>Status</th>
+          <th data-sort="status" class="th-sortir">Status <span class="ikon-sortir"></span></th>
+          <th>Riwayat</th>
           <th>Aksi</th>
         </tr>
       </thead>

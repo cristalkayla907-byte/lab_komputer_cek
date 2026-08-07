@@ -55,6 +55,9 @@ async function jalankanSinkronOtomatis() {
     if (ringkasan.ditambahkan > 0) {
       console.log(`🔄 Sinkron spreadsheet: ${ringkasan.ditambahkan} data baru ditambahkan (${ringkasan.namaBaru.join(', ')})`);
     }
+    if (ringkasan.diperbarui > 0) {
+      console.log(`🔄 Sinkron spreadsheet: ${ringkasan.diperbarui} data diperbarui (${ringkasan.namaDiperbarui.join(', ')})`);
+    }
   } catch (err) {
     console.error('⚠️  Sinkron otomatis dari spreadsheet gagal:', err.message);
   }
