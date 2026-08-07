@@ -122,16 +122,16 @@ router.post('/:id/riwayat', (req, res) => {
     return res.status(400).json({ pesan: 'ID tidak valid' });
   }
 
-  const { tanggal, hasilAkhir } = req.body;
-  if (!tanggal || !hasilAkhir) {
-    return res.status(400).json({ pesan: 'Tanggal Reparasi dan Hasil Akhir wajib diisi' });
+  const { tanggal, action, hasilAkhir } = req.body;
+  if (!tanggal || !action || !hasilAkhir) {
+    return res.status(400).json({ pesan: 'Tanggal Reparasi, Action, dan Hasil Akhir wajib diisi' });
   }
 
   if (!komputerModel.getById(id)) {
     return res.status(404).json({ pesan: 'Komputer tidak ditemukan' });
   }
 
-  const riwayatBaru = komputerModel.tambahRiwayat(id, { tanggal, hasilAkhir });
+  const riwayatBaru = komputerModel.tambahRiwayat(id, { tanggal, action, hasilAkhir });
   res.status(201).json(riwayatBaru);
 });
 

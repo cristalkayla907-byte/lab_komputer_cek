@@ -189,19 +189,21 @@ function hapus(id) {
 
 // ---------------------------------------------------------------------
 // RIWAYAT REPARASI — history perbaikan per komputer.
-// Tiap komputer bisa punya banyak catatan (tanggal + hasil akhir),
-// diurutkan dari yang paling baru saat ditampilkan di frontend.
+// Tiap komputer bisa punya banyak catatan (tanggal + action/tindakan +
+// hasil akhir), diurutkan dari yang paling baru saat ditampilkan di
+// frontend.
 // ---------------------------------------------------------------------
 
 // CREATE — tambah 1 catatan riwayat reparasi ke komputer tertentu
-function tambahRiwayat(idKomputer, { tanggal, hasilAkhir }) {
+function tambahRiwayat(idKomputer, { tanggal, action, hasilAkhir }) {
   const komputer = getById(idKomputer);
   if (!komputer) return null;
 
   const riwayatBaru = {
     id: idRiwayatBerikutnya++,
     tanggal,       // format "YYYY-MM-DD" (dari <input type="date">)
-    hasilAkhir,    // teks bebas isian pengguna
+    action,        // tindakan/perbaikan yang dilakukan (teks bebas)
+    hasilAkhir,    // hasil akhir setelah tindakan dilakukan (teks bebas)
     dicatatPada: new Date().toISOString(), // waktu catatan ini dibuat di sistem
   };
   komputer.riwayatReparasi.push(riwayatBaru);

@@ -276,6 +276,9 @@ tbody tr:hover { background: #eef6ff; }
   margin-bottom: 4px;
 }
 .item-riwayat-tanggal { font-size: 12px; font-weight: 700; color: #4338ca; }
+.item-riwayat-label { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.03em; margin-top: 8px; margin-bottom: 2px; }
+.item-riwayat-label:first-of-type { margin-top: 4px; }
+.item-riwayat-action { font-size: 13px; color: #374151; line-height: 1.5; white-space: pre-wrap; }
 .item-riwayat-hasil { font-size: 13px; color: #374151; line-height: 1.5; white-space: pre-wrap; }
 .btn-hapus-riwayat {
   border: none;

@@ -254,6 +254,9 @@ function renderDaftarRiwayat(komputer) {
         <span class="item-riwayat-tanggal">📅 ${formatTanggalIndo(r.tanggal)}</span>
         <button class="btn-hapus-riwayat" onclick="hapusRiwayatEntry(${komputer.id}, ${r.id})" title="Hapus catatan ini">✕</button>
       </div>
+      <p class="item-riwayat-label">Action</p>
+      <p class="item-riwayat-action">${r.action || '-'}</p>
+      <p class="item-riwayat-label">Hasil Akhir</p>
       <p class="item-riwayat-hasil">${r.hasilAkhir}</p>
     </div>
   `).join('');
@@ -271,6 +274,7 @@ async function simpanRiwayat(event) {
 
   const data = {
     tanggal: form.tanggal.value,
+    action: form.action.value.trim(),
     hasilAkhir: form.hasilAkhir.value.trim(),
   };
 
