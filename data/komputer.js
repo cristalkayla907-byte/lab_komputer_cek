@@ -89,6 +89,17 @@ function simpanDataKeFile() {
 
 let daftarKomputer = muatDataDariFile();
 
+// Migrasi data lama: kalau ada komputer yang belum punya field
+// riwayatReparasi (data dari sebelum fitur ini dibuat), tambahkan
+// array kosong supaya tidak error.
+let adaMigrasi = false;
+daftarKomputer.forEach(k => {
+  if (!Array.isArray(k.riwayatReparasi)) {
+    k.riwayatReparasi = [];
+    adaMigrasi = true;
+  }
+});
+
 // Kalau file komputer.json belum ada sama sekali, buat sekarang
 // supaya sejak awal datanya sudah tersimpan permanen di file.
 if (!fs.existsSync(FILE_DATA)) {
@@ -99,6 +110,19 @@ if (!fs.existsSync(FILE_DATA)) {
 let idBerikutnya = daftarKomputer.length
   ? Math.max(...daftarKomputer.map(k => k.id)) + 1
   : 1;
+
+// Penghitung id untuk tiap entri riwayat reparasi (dipakai lintas semua
+// komputer, supaya tetap unik walau riwayat ada di komputer berbeda)
+let idRiwayatBerikutnya = 1;
+daftarKomputer.forEach(k => {
+  k.riwayatReparasi.forEach(r => {
+    if (r.id >= idRiwayatBerikutnya) idRiwayatBerikutnya = r.id + 1;
+  });
+});
+
+// Kalau tadi ada migrasi data lama, langsung simpan supaya file
+// komputer.json ikut ter-update strukturnya
+if (adaMigrasi) simpanDataKeFile();
 
 // ---------------------------------------------------------------------
 // READ — ambil semua data
@@ -125,6 +149,7 @@ function tambah({ nama, ruang, ram, cpu, status }) {
     ram,
     cpu,
     status: normalisasiStatus(status),
+    riwayatReparasi: [],
   };
   daftarKomputer.push(komputerBaru);
   simpanDataKeFile();
@@ -162,6 +187,41 @@ function hapus(id) {
   return true;
 }
 
+// ---------------------------------------------------------------------
+// RIWAYAT REPARASI — history perbaikan per komputer.
+// Tiap komputer bisa punya banyak catatan (tanggal + hasil akhir),
+// diurutkan dari yang paling baru saat ditampilkan di frontend.
+// ---------------------------------------------------------------------
+
+// CREATE — tambah 1 catatan riwayat reparasi ke komputer tertentu
+function tambahRiwayat(idKomputer, { tanggal, hasilAkhir }) {
+  const komputer = getById(idKomputer);
+  if (!komputer) return null;
+
+  const riwayatBaru = {
+    id: idRiwayatBerikutnya++,
+    tanggal,       // format "YYYY-MM-DD" (dari <input type="date">)
+    hasilAkhir,    // teks bebas isian pengguna
+    dicatatPada: new Date().toISOString(), // waktu catatan ini dibuat di sistem
+  };
+  komputer.riwayatReparasi.push(riwayatBaru);
+  simpanDataKeFile();
+  return riwayatBaru;
+}
+
+// DELETE — hapus 1 catatan riwayat reparasi (misal salah input)
+function hapusRiwayat(idKomputer, idRiwayat) {
+  const komputer = getById(idKomputer);
+  if (!komputer) return false;
+
+  const index = komputer.riwayatReparasi.findIndex(r => r.id === idRiwayat);
+  if (index === -1) return false;
+
+  komputer.riwayatReparasi.splice(index, 1);
+  simpanDataKeFile();
+  return true;
+}
+
 module.exports = {
   DAFTAR_STATUS,
   normalisasiStatus,
@@ -170,4 +230,6 @@ module.exports = {
   tambah,
   ubah,
   hapus,
+  tambahRiwayat,
+  hapusRiwayat,
 };

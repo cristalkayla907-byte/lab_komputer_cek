@@ -111,4 +111,47 @@ router.delete('/:id', (req, res) => {
   res.json({ pesan: 'Data komputer berhasil dihapus' });
 });
 
+// ---------------------------------------------------------------------
+// POST /api/komputer/:id/riwayat -> tambah 1 catatan riwayat reparasi
+// untuk komputer tertentu.
+// Body yang diharapkan: { tanggal, hasilAkhir }
+// ---------------------------------------------------------------------
+router.post('/:id/riwayat', (req, res) => {
+  const id = parseInt(req.params.id);
+  if (Number.isNaN(id)) {
+    return res.status(400).json({ pesan: 'ID tidak valid' });
+  }
+
+  const { tanggal, hasilAkhir } = req.body;
+  if (!tanggal || !hasilAkhir) {
+    return res.status(400).json({ pesan: 'Tanggal Reparasi dan Hasil Akhir wajib diisi' });
+  }
+
+  if (!komputerModel.getById(id)) {
+    return res.status(404).json({ pesan: 'Komputer tidak ditemukan' });
+  }
+
+  const riwayatBaru = komputerModel.tambahRiwayat(id, { tanggal, hasilAkhir });
+  res.status(201).json(riwayatBaru);
+});
+
+// ---------------------------------------------------------------------
+// DELETE /api/komputer/:id/riwayat/:idRiwayat -> hapus 1 catatan
+// riwayat reparasi (misal salah input)
+// ---------------------------------------------------------------------
+router.delete('/:id/riwayat/:idRiwayat', (req, res) => {
+  const id = parseInt(req.params.id);
+  const idRiwayat = parseInt(req.params.idRiwayat);
+  if (Number.isNaN(id) || Number.isNaN(idRiwayat)) {
+    return res.status(400).json({ pesan: 'ID tidak valid' });
+  }
+
+  const berhasil = komputerModel.hapusRiwayat(id, idRiwayat);
+  if (!berhasil) {
+    return res.status(404).json({ pesan: 'Catatan riwayat tidak ditemukan' });
+  }
+
+  res.json({ pesan: 'Catatan riwayat berhasil dihapus' });
+});
+
 module.exports = router;

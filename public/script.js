@@ -74,6 +74,7 @@ function renderTabel(data) {
       <td data-label="Status"><span class="status ${kelasStatus(k.status)}">${k.status}</span></td>
       <td data-label="Aksi">
         <div class="aksi-tabel">
+          <button class="btn-aksi btn-riwayat" onclick="bukaModalRiwayat(${k.id})" title="Tambah / lihat riwayat reparasi PC ini">+ Laporan</button>
           <button class="btn-aksi btn-edit" onclick="bukaModalEdit(${k.id})">Edit</button>
           <button class="btn-aksi btn-hapus" onclick="hapusData(${k.id})">Hapus</button>
         </div>
@@ -216,6 +217,101 @@ async function hapusData(id) {
 }
 
 // ---------------------------------------------------------------------
+// RIWAYAT REPARASI — buka modal, tampilkan histori, tambah/hapus catatan
+// ---------------------------------------------------------------------
+function bukaModalRiwayat(id) {
+  const komputer = dataTerkini.find(k => k.id === id);
+  if (!komputer) return;
+
+  document.getElementById('namaPCRiwayat').textContent = `${komputer.nama} (${komputer.ruang})`;
+  document.getElementById('formRiwayat').idKomputer.value = komputer.id;
+  document.getElementById('formRiwayat').reset();
+  document.getElementById('formRiwayat').idKomputer.value = komputer.id; // reset() tadi ikut mengosongkan, isi ulang
+
+  renderDaftarRiwayat(komputer);
+  document.getElementById('overlayRiwayat').classList.add('tampil');
+}
+
+function tutupModalRiwayat() {
+  document.getElementById('overlayRiwayat').classList.remove('tampil');
+}
+
+function renderDaftarRiwayat(komputer) {
+  const wadah = document.getElementById('daftarRiwayat');
+  const riwayat = komputer.riwayatReparasi || [];
+
+  if (riwayat.length === 0) {
+    wadah.innerHTML = `<p class="riwayat-kosong">Belum ada riwayat reparasi untuk komputer ini.</p>`;
+    return;
+  }
+
+  // Tampilkan yang paling baru duluan (urut berdasarkan tanggal reparasi)
+  const terurut = [...riwayat].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+
+  wadah.innerHTML = terurut.map(r => `
+    <div class="item-riwayat">
+      <div class="item-riwayat-header">
+        <span class="item-riwayat-tanggal">📅 ${formatTanggalIndo(r.tanggal)}</span>
+        <button class="btn-hapus-riwayat" onclick="hapusRiwayatEntry(${komputer.id}, ${r.id})" title="Hapus catatan ini">✕</button>
+      </div>
+      <p class="item-riwayat-hasil">${r.hasilAkhir}</p>
+    </div>
+  `).join('');
+}
+
+function formatTanggalIndo(tanggalISO) {
+  const d = new Date(tanggalISO + 'T00:00:00');
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+async function simpanRiwayat(event) {
+  event.preventDefault();
+  const form = event.target;
+  const idKomputer = parseInt(form.idKomputer.value);
+
+  const data = {
+    tanggal: form.tanggal.value,
+    hasilAkhir: form.hasilAkhir.value.trim(),
+  };
+
+  const res = await fetch(`/api/komputer/${idKomputer}/riwayat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ pesan: 'Gagal menyimpan laporan' }));
+    alert(error.pesan || 'Gagal menyimpan laporan');
+    return;
+  }
+
+  await ambilData();
+  const komputerTerbaru = dataTerkini.find(k => k.id === idKomputer);
+  if (komputerTerbaru) renderDaftarRiwayat(komputerTerbaru);
+
+  form.reset();
+  form.idKomputer.value = idKomputer;
+}
+
+async function hapusRiwayatEntry(idKomputer, idRiwayat) {
+  const yakin = confirm('Yakin ingin menghapus catatan riwayat ini?');
+  if (!yakin) return;
+
+  const res = await fetch(`/api/komputer/${idKomputer}/riwayat/${idRiwayat}`, { method: 'DELETE' });
+
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ pesan: 'Gagal menghapus catatan' }));
+    alert(error.pesan || 'Gagal menghapus catatan');
+    return;
+  }
+
+  await ambilData();
+  const komputerTerbaru = dataTerkini.find(k => k.id === idKomputer);
+  if (komputerTerbaru) renderDaftarRiwayat(komputerTerbaru);
+}
+
+// ---------------------------------------------------------------------
 // SINKRON MANUAL DARI GOOGLE SPREADSHEET
 // ---------------------------------------------------------------------
 async function sinkronDariSheet() {
@@ -267,7 +363,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('formTambah').addEventListener('submit', tambahData);
   document.getElementById('formEdit').addEventListener('submit', simpanEdit);
+  document.getElementById('formRiwayat').addEventListener('submit', simpanRiwayat);
   document.getElementById('tombolBatalEdit').addEventListener('click', tutupModalEdit);
+  document.getElementById('tombolTutupRiwayat').addEventListener('click', tutupModalRiwayat);
   document.getElementById('tombolToggleForm').addEventListener('click', toggleFormTambah);
   document.getElementById('tombolSebelumnya').addEventListener('click', halamanSebelumnya);
   document.getElementById('tombolSelanjutnya').addEventListener('click', halamanSelanjutnya);
@@ -276,6 +374,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Klik di luar kotak modal (di area overlay gelap) akan menutup modal
   document.getElementById('overlayEdit').addEventListener('click', (event) => {
     if (event.target.id === 'overlayEdit') tutupModalEdit();
+  });
+  document.getElementById('overlayRiwayat').addEventListener('click', (event) => {
+    if (event.target.id === 'overlayRiwayat') tutupModalRiwayat();
   });
 
   ambilData();

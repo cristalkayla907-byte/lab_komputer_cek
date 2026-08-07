@@ -147,6 +147,36 @@
     </div>
   </div>
 
+  <!-- MODAL RIWAYAT REPARASI PER-PC -->
+  <div class="overlay" id="overlayRiwayat">
+    <div class="modal modal-riwayat">
+      <h2>🛠️ Riwayat Reparasi — <span id="namaPCRiwayat">-</span></h2>
+
+      <div class="daftar-riwayat" id="daftarRiwayat">
+        <!-- Diisi otomatis oleh JavaScript -->
+      </div>
+
+      <hr class="pemisah-riwayat">
+
+      <h3 class="judul-form-riwayat">+ Laporan Per-PC</h3>
+      <form id="formRiwayat">
+        <input type="hidden" name="idKomputer">
+        <label>
+          Tanggal Reparasi
+          <input type="date" name="tanggal" required>
+        </label>
+        <label>
+          Hasil Akhir
+          <textarea name="hasilAkhir" rows="3" placeholder="Contoh: RAM diganti ke 8GB, komputer sudah normal kembali" required></textarea>
+        </label>
+        <div class="modal-aksi">
+          <button type="button" class="tombol-batal" id="tombolTutupRiwayat">Tutup</button>
+          <button type="submit" class="tombol-simpan">Simpan Laporan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="/script.js"></script>
 </body>
 </html>
