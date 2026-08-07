@@ -24,7 +24,11 @@ const komputerRoutes = require('./routes/komputerRoutes');
 const { sinkronkanDariSheet } = require('./services/sheetSync');
 
 const app = express();
-const PORT = 3000;
+// PENTING untuk hosting online (Railway, Render, dll): platform-platform
+// ini menentukan port secara dinamis lewat environment variable PORT.
+// Kalau di-hardcode ke angka tetap (misal 3000), aplikasi TIDAK akan
+// bisa diakses sama sekali di Railway walau proses "berjalan".
+const PORT = process.env.PORT || 3000;
 
 // Supaya Express bisa membaca body request berformat JSON (dari form)
 app.use(express.json());

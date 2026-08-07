@@ -17,7 +17,22 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILE_DATA = path.join(__dirname, 'komputer.json');
+// ---------------------------------------------------------------------
+// LOKASI FILE DATA
+// Kalau aplikasi dijalankan di Railway DAN sudah dipasang Volume, Railway
+// otomatis menyediakan environment variable RAILWAY_VOLUME_MOUNT_PATH
+// yang menunjuk ke folder penyimpanan permanen (tidak akan hilang saat
+// redeploy/restart). Kalau variabel itu tidak ada (misalnya waktu
+// development di komputer sendiri), data tetap disimpan di folder
+// data/ seperti biasa.
+// ---------------------------------------------------------------------
+const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || __dirname;
+const FILE_DATA = path.join(DATA_DIR, 'komputer.json');
+
+// Pastikan foldernya ada (jaga-jaga kalau mount path Volume-nya baru)
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
 
 // Daftar status yang valid untuk kondisi komputer
 const DAFTAR_STATUS = ['Sangat Lancar', 'Lancar', 'Agak Lambat', 'Lambat', 'Sangat Lambat', 'Rusak'];
