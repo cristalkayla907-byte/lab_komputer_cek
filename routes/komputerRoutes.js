@@ -16,7 +16,8 @@ const komputerModel = require('../data/komputer');
 const { sinkronkanDariSheet, getWaktuSinkronTerakhir } = require('../services/sheetSync');
 
 // ---------------------------------------------------------------------
-// POST /api/komputer/sinkron-sheet -> ambil data dari Google Spreadsheet:
+// POST /api/komputer/sinkron-sheet -> ambil data dari Google Spreadsheet
+// (bisa lebih dari 1 sheet/lab sekaligus, lihat DAFTAR_SHEET):
 //   - data baru (Nomor PC belum ada)  -> ditambahkan
 //   - data lama yang kondisinya berubah di spreadsheet -> diperbarui
 // ---------------------------------------------------------------------
@@ -28,12 +29,18 @@ router.post('/sinkron-sheet', async (req, res) => {
     if (ringkasan.ditambahkan > 0) bagianPesan.push(`${ringkasan.ditambahkan} data baru ditambahkan`);
     if (ringkasan.diperbarui > 0) bagianPesan.push(`${ringkasan.diperbarui} data diperbarui`);
 
-    res.json({
-      pesan: bagianPesan.length > 0
-        ? `Sinkron berhasil: ${bagianPesan.join(', ')}.`
-        : 'Sinkron selesai, tidak ada perubahan (semua data sudah sesuai).',
-      ...ringkasan,
-    });
+    let pesan = bagianPesan.length > 0
+      ? `Sinkron berhasil: ${bagianPesan.join(', ')}.`
+      : 'Sinkron selesai, tidak ada perubahan (semua data sudah sesuai).';
+
+    // Kalau sebagian sheet gagal diambil (tapi tidak semua), tetap
+    // lanjutkan sinkron dari sheet yang berhasil, tapi kasih tahu juga
+    // sheet mana yang bermasalah supaya tidak membingungkan
+    if (ringkasan.errorPerSheet && ringkasan.errorPerSheet.length > 0) {
+      pesan += ` (Peringatan: gagal ambil dari ${ringkasan.errorPerSheet.join('; ')})`;
+    }
+
+    res.json({ pesan, ...ringkasan });
   } catch (err) {
     console.error('⚠️  Gagal sinkron dari spreadsheet:', err.message);
     res.status(500).json({ pesan: 'Gagal mengambil data dari spreadsheet: ' + err.message });

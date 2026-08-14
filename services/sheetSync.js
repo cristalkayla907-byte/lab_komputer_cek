@@ -4,12 +4,16 @@
 // ekspor CSV publik), lalu mencocokkan & menambahkan otomatis data baru
 // yang belum ada ke daftar komputer.
 //
+// Bisa membaca dari LEBIH DARI SATU tab/sheet sekaligus (misal beda
+// lab) — lihat DAFTAR_SHEET di bawah. Semua sheet memakai spreadsheet
+// yang sama (SHEET_ID sama), tapi beda tab (GID beda).
+//
 // SYARAT PENTING: Spreadsheet harus dibagikan dengan akses
 // "Siapa saja yang memiliki link -> Pelihat/Viewer", supaya link
 // ekspor CSV-nya bisa diakses server tanpa login Google.
 //
 // Cara kerja singkat:
-//   1. Ambil isi spreadsheet dalam format CSV lewat https.get()
+//   1. Ambil isi tiap sheet dalam format CSV lewat https.get()
 //   2. Parse teks CSV jadi baris x kolom (parser buatan sendiri,
 //      supaya tidak perlu install package tambahan)
 //   3. Ambil kolom yang relevan (Nama Lab, Nomor PC, CPU, RAM, Kondisi)
@@ -25,21 +29,35 @@ const komputerModel = require('../data/komputer');
 
 // ---------------------------------------------------------------------
 // KONFIGURASI SPREADSHEET
-// Ganti SHEET_ID / GID di sini kalau link spreadsheet-nya berubah.
-// SHEET_ID diambil dari URL: .../spreadsheets/d/<SHEET_ID>/edit...
-// GID diambil dari bagian akhir URL: ...#gid=<GID>
+// Daftar semua tab/sheet yang mau disinkronkan. Tambah/hapus baris di
+// sini kalau ada lab baru yang perlu ikut disinkron, atau ada yang
+// perlu dihapus.
+//   - sheetId : dari URL .../spreadsheets/d/<SHEET_ID>/edit...
+//   - gid     : dari bagian akhir URL ...#gid=<GID> (beda tiap tab)
+//   - label   : cuma buat penanda di log/hasil sinkron, bebas isinya
 // ---------------------------------------------------------------------
-const SHEET_ID = '1LipGaxVzEfPMY5jbrK5Os5c81-7MRBNWud1CwluPr7Q';
-const GID = '1940597830';
-
-const URL_CSV = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+const DAFTAR_SHEET = [
+  {
+    label: 'Cek PC Lab 201',
+    sheetId: '1LipGaxVzEfPMY5jbrK5Os5c81-7MRBNWud1CwluPr7Q',
+    gid: '1940597830',
+  },
+  {
+    label: 'Cek PC Lab 216',
+    sheetId: '1LipGaxVzEfPMY5jbrK5Os5c81-7MRBNWud1CwluPr7Q',
+    gid: '169470925',
+  },
+];
 
 // Baris pertama data ada di baris ke-4 spreadsheet (baris 1-3 adalah
 // judul kolom / catatan). Di array (index dari 0), itu artinya index 3.
+// Dipakai sama untuk semua sheet di DAFTAR_SHEET (asumsi semua tab
+// pakai format form yang sama). Kalau ternyata ada tab dengan struktur
+// beda, pindahkan pengaturan ini jadi per-item di DAFTAR_SHEET.
 const BARIS_AWAL_DATA = 3;
 
 // Nomor kolom (index dari 0, A=0, B=1, C=2, dst) sesuai urutan kolom
-// di spreadsheet "Form Pengecekan PC LAB DTEI"
+// di spreadsheet "Form Pengecekan PC LAB DTEI" — sama untuk semua tab
 const KOLOM = {
   NAMA_LAB: 1,   // B
   NOMOR_PC: 2,   // C
@@ -132,12 +150,13 @@ function normalisasiKondisiSheet(teks) {
 }
 
 // ---------------------------------------------------------------------
-// Ambil & parse spreadsheet, lalu ubah tiap baris jadi objek komputer
+// Ambil & parse SATU sheet, lalu ubah tiap baris jadi objek komputer
 // { nama, ruang, ram, cpu, status }. Baris yang datanya tidak lengkap
 // (nomor PC atau kondisi kosong) dilewati.
 // ---------------------------------------------------------------------
-async function ambilDataDariSheet() {
-  const teksCSV = await ambilTeksDariUrl(URL_CSV);
+async function ambilDataDariSatuSheet(sheet) {
+  const urlCSV = `https://docs.google.com/spreadsheets/d/${sheet.sheetId}/export?format=csv&gid=${sheet.gid}`;
+  const teksCSV = await ambilTeksDariUrl(urlCSV);
   const semuaBaris = parseCSV(teksCSV);
 
   const hasil = [];
@@ -168,6 +187,28 @@ async function ambilDataDariSheet() {
 }
 
 // ---------------------------------------------------------------------
+// Ambil data dari SEMUA sheet di DAFTAR_SHEET, digabung jadi satu
+// daftar. Kalau salah satu sheet gagal diambil (misal sharing-nya
+// belum publik), sheet itu dilewati dan dicatat errornya — sheet lain
+// yang berhasil tetap lanjut diproses, tidak ikut gagal semua.
+// ---------------------------------------------------------------------
+async function ambilDataDariSheet() {
+  let hasilGabungan = [];
+  const errorPerSheet = [];
+
+  for (const sheet of DAFTAR_SHEET) {
+    try {
+      const dataSheet = await ambilDataDariSatuSheet(sheet);
+      hasilGabungan = hasilGabungan.concat(dataSheet);
+    } catch (err) {
+      errorPerSheet.push(`${sheet.label}: ${err.message}`);
+    }
+  }
+
+  return { data: hasilGabungan, errorPerSheet };
+}
+
+// ---------------------------------------------------------------------
 // Menyimpan kapan sinkron (manual maupun otomatis) terakhir kali
 // berhasil dijalankan, supaya frontend bisa menampilkannya walau
 // halaman baru saja di-refresh (pesan sinkron biasa hilang saat reload,
@@ -180,7 +221,8 @@ function getWaktuSinkronTerakhir() {
 }
 
 // ---------------------------------------------------------------------
-// FUNGSI UTAMA — sinkronkan data dari spreadsheet ke daftar komputer.
+// FUNGSI UTAMA — sinkronkan data dari SEMUA sheet di DAFTAR_SHEET ke
+// daftar komputer.
 //   - "Nomor PC" yang BELUM ada di data web -> ditambahkan (seperti dulu).
 //   - "Nomor PC" yang SUDAH ada -> datanya DIPERBARUI (ruang/ram/cpu/
 //     status) kalau ada perubahan di spreadsheet dibanding data di web.
@@ -190,7 +232,14 @@ function getWaktuSinkronTerakhir() {
 // Mengembalikan ringkasan hasil sinkronisasi.
 // ---------------------------------------------------------------------
 async function sinkronkanDariSheet() {
-  const dataSheet = await ambilDataDariSheet();
+  const { data: dataSheet, errorPerSheet } = await ambilDataDariSheet();
+
+  // Kalau SEMUA sheet gagal diambil (bukan cuma sebagian), anggap
+  // sinkron gagal total supaya pesan error-nya jelas ke pengguna
+  if (dataSheet.length === 0 && errorPerSheet.length === DAFTAR_SHEET.length) {
+    throw new Error(errorPerSheet.join(' | '));
+  }
+
   const dataSekarang = komputerModel.getSemua();
   const petaDataSekarang = new Map(
     dataSekarang.map(k => [k.nama.trim().toLowerCase(), k])
@@ -240,6 +289,7 @@ async function sinkronkanDariSheet() {
     tidakBerubah,
     namaBaru,
     namaDiperbarui,
+    errorPerSheet, // kalau sebagian sheet gagal tapi tidak semua, tetap dilaporkan di sini
     waktu: waktuSinkronTerakhir,
   };
 }
